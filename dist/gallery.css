@@ -230,3 +230,44 @@
   font-size: clamp(12px, 1.05vw, 16px);
 }
 .film-video-play:is(:hover,:focus-visible) span { background: var(--theme); color: #222; }
+
+@media (hover: none) and (pointer: coarse) and (max-width: 950px) {
+  .project-gallery { --edge: 14px; }
+  .film-title {
+    top: max(12px, env(safe-area-inset-top));
+    bottom: auto;
+    max-width: calc(100% - 92px);
+    font-size: clamp(15px, 4vw, 22px);
+  }
+  .film-close { top: max(12px, env(safe-area-inset-top)); }
+  .film-window {
+    top: calc(max(12px, env(safe-area-inset-top)) + 50px);
+    bottom: calc(max(4px, env(safe-area-inset-bottom)) + 30px);
+    height: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+    touch-action: pan-y pinch-zoom;
+  }
+  .film-track {
+    flex-direction: column;
+    width: 100%;
+    height: auto;
+    box-sizing: border-box;
+    gap: 12px;
+    padding-block-end: 12px;
+  }
+  .film-intro, .film-image, .film-video, .film-ending {
+    flex: none;
+    width: 100%;
+    height: auto;
+  }
+  .film-intro { overflow: visible; }
+  .film-ending { min-height: 150px; }
+  .film-progress {
+    top: auto;
+    bottom: max(4px, env(safe-area-inset-bottom));
+    max-width: calc(100% - 28px);
+    overflow-x: auto;
+  }
+  .film-progress button { flex-shrink: 0; }
+}
