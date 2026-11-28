@@ -24,6 +24,7 @@ let busy = false;
 let loaded = false;
 let pending = restore(pendingKey,[]);
 let toastTimer;
+let canManage = false;
 
 function restore(key,fallback) {
   try { return JSON.parse(sessionStorage.getItem(key)) ?? fallback; }
@@ -70,6 +71,7 @@ function noteContent(note,target,showStatus = true) {
 }
 
 function render(landingId) {
+  dismissNoteMenu();
   const notes = [...new Map([...pending,...published].map(note=>[note.id,note])).values()]
     .sort((a,b)=>b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
   let landing;
@@ -81,6 +83,19 @@ function render(landingId) {
     button.style.setProperty('--tilt',`${Math.max(-3,Math.min(3,Number(note.rotation)||0))}deg`);
     noteContent(note,button);
     button.addEventListener('click',() => open('read',button,note));
+    if (canManage) button.addEventListener('contextmenu',event => {
+      event.preventDefault();
+      dismissNoteMenu();
+      menuNote = note;
+      menuAnchor = button;
+      noteMenu.hidden = false;
+      const bounds = button.getBoundingClientRect();
+      const x = event.clientX || bounds.left;
+      const y = event.clientY || bounds.bottom;
+      noteMenu.style.left = `${Math.max(8,Math.min(x,innerWidth-noteMenu.offsetWidth-8))}px`;
+      noteMenu.style.top = `${Math.max(8,Math.min(y,innerHeight-noteMenu.offsetHeight-8))}px`;
+      noteMenu.focus({preventScroll:true});
+    });
     grid.append(button);
     if (note.id === landingId) landing = button;
   }
@@ -121,7 +136,18 @@ async function loadNotes(append = false) {
 }
 more.addEventListener('click',() => loadNotes(more.textContent !== '重试读取'));
 if (!guestbookDisabled && !guestbookExternal) {
-  request('/api/notes/admin',{signal:AbortSignal.timeout(10000)}).then(() => {adminLink.hidden=false;}).catch(()=>{});
+  request('/api/notes/admin',{signal:AbortSignal.timeout(10000)}).then(() => {
+    canManage = true;
+    adminLink.hidden = false;
+    render();
+    if (new URLSearchParams(location.search).has('manage-notes')) {
+      open('write',hotspot);
+      if (dialog.open) showWall();
+    }
+  }).catch(()=>{});
+} else if (guestbookExternal) {
+  adminLink.hidden = false;
+  adminLink.textContent = '站长管理 ↗';
 }
 loadNotes();
 
@@ -219,6 +245,14 @@ function showSheet(nextMode,note) {
   }
   if (mode === 'read') {
     noteContent(note,reading);
+    if (canManage) {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'note-delete-detail';
+      remove.textContent = '删除留言';
+      remove.addEventListener('click',() => deleteFromWall(note,remove));
+      reading.append(remove);
+    }
     sheet.dataset.color = reading.dataset.color;
   }
   if (mode === 'admin') { sheet.dataset.color = 'yellow'; loadAdmin(); }
@@ -273,6 +307,7 @@ async function close() {
 }
 
 function finishClose() {
+  dismissNoteMenu();
   dialog.close();
   wall.hidden = true;
   toast.textContent = '';
@@ -282,10 +317,58 @@ function finishClose() {
   if (!home.hidden && entry?.isConnected) entry.focus({preventScroll:true});
 }
 
+const noteMenu = document.createElement('button');
+noteMenu.type = 'button';
+noteMenu.className = 'note-context-delete';
+noteMenu.textContent = '删除留言';
+noteMenu.hidden = true;
+dialog.append(noteMenu);
+let menuNote, menuAnchor;
+
+function dismissNoteMenu(restoreFocus = false) {
+  noteMenu.hidden = true;
+  if (restoreFocus) menuAnchor?.focus({preventScroll:true});
+  menuNote = menuAnchor = undefined;
+}
+
+async function deleteFromWall(note, button) {
+  button.disabled = true;
+  try {
+    await send(`/api/notes/admin/${note.id}`,'DELETE',{});
+    published = published.filter(item => item.id !== note.id);
+    pending = pending.filter(item => item.id !== note.id);
+    remember(pendingKey,pending);
+    total = Math.max(0,total-1);
+    showWall();
+    render();
+    await loadingNotes;
+    await loadNotes();
+    toast.textContent = '留言已删除';
+  } catch (failure) {
+    if (mode !== 'wall') showWall();
+    dismissNoteMenu();
+    toast.textContent = failure.message || '无法删除留言，请重试。';
+  } finally {
+    button.disabled = false;
+  }
+}
+
+noteMenu.addEventListener('click',() => {
+  if (menuNote) deleteFromWall(menuNote,noteMenu);
+});
+dialog.addEventListener('pointerdown',event => {
+  if (event.target !== noteMenu && !noteMenu.disabled) dismissNoteMenu();
+});
+scroll.addEventListener('scroll',() => {
+  if (!noteMenu.disabled) dismissNoteMenu();
+},{passive:true});
+
 dialog.addEventListener('cancel',(event)=>{event.preventDefault();close();});
 dialog.addEventListener('keydown',(event)=>{
   if (event.key === 'Escape' && !event.isComposing && !composing) {
-    event.preventDefault();event.stopPropagation();close();
+    event.preventDefault();event.stopPropagation();
+    if (!noteMenu.hidden) dismissNoteMenu(true);
+    else close();
   }
 });
 dialog.addEventListener('click',(event)=>{if (event.target === dialog) close();});
@@ -297,7 +380,11 @@ form.querySelector('.note-wall-link').addEventListener('click',() => {
   loadNotes();
 });
 hotspot.addEventListener('click',()=>open('write',hotspot));
-adminLink.addEventListener('click',()=>open('admin',adminLink));
+adminLink.addEventListener('click',() => {
+  if (guestbookExternal) {
+    location.href = new URL('/?manage-notes=1',guestbookOrigin);
+  } else open('admin',adminLink);
+});
 
 async function land(note) {
   const from = sheet.getBoundingClientRect();

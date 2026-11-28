@@ -97,7 +97,7 @@ async function api(request, env, url, externalVisitor) {
     if (!await allowSubmission(request,env,externalVisitor)) return json({error:'留言太频繁，请稍后再试。'},429,{'Retry-After':'600'});
     const note = {
       id,message,author:author || '匿名访客',color:data.color,createdAt:new Date().toISOString(),
-      status:env.NOTES_AUTO_PUBLISH === 'true' ? 'published' : 'pending',
+      status:'published',
       rotation:parseInt(id.slice(0,4),16)%7-3
     };
     const [stored] = await env.DB.batch([
