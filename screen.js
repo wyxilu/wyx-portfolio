@@ -3,6 +3,7 @@ const sceneLayer = document.querySelector('#scene-layer');
 const screen = document.querySelector('#screen');
 const cover = document.querySelector('#cover');
 const preview = document.querySelector('#preview');
+const previewDismiss = document.querySelector('#preview-dismiss');
 const home = document.querySelector('#home');
 const work = document.querySelector('#work');
 const workCover = document.querySelector('#work-cover');
@@ -30,6 +31,7 @@ let pointer = null;
 let focusInside = false;
 let artworkReady = false;
 let closeFromPreview = false;
+let pinnedPreview = false;
 
 function rectangle(x, y, width, height) {
   return [[x, y], [x + width, y], [x + width, y + height], [x, y + height]];
@@ -131,10 +133,13 @@ function overScreen() {
   return pointer && origin && pointInQuad(pointer, origin);
 }
 
-function openPreview(keyboard = false) {
-  if (home.hasAttribute('data-lab') || home.hasAttribute('data-note') || home.hasAttribute('data-about') || !artworkReady || !['idle', 'closing'].includes(state)) return;
+function openPreview(keyboard = false, pinned = false) {
+  if (home.hasAttribute('data-lab') || home.hasAttribute('data-note') || home.hasAttribute('data-about') || home.hasAttribute('data-music-panel') || !artworkReady || !['idle', 'closing'].includes(state)) return;
   clearTimeout(enterTimer);
   clearTimeout(leaveTimer);
+  leaveTimer = undefined;
+  pinnedPreview = pinned;
+  previewDismiss.hidden = !pinned;
   state = 'opening';
   closeFromPreview = false;
   screen.setAttribute('aria-expanded', 'true');
@@ -176,12 +181,14 @@ function closePreview(force = false) {
     paint();
   }, () => {
     preview.hidden = true;
+    previewDismiss.hidden = true;
+    pinnedPreview = false;
     state = 'idle';
   });
 }
 
 function trackLeave() {
-  if (state !== 'open') return;
+  if (state !== 'open' || pinnedPreview) return;
   // The initial screen remains valid while the pointer heads toward the preview.
   const inside = focusInside || overPreview() || overScreen();
   if (inside) {
@@ -196,7 +203,7 @@ function trackLeave() {
 }
 
 function setHoverScale(target) {
-  if (state !== 'open') return;
+  if (state !== 'open' || pinnedPreview) return;
   const from = hoverScale;
   tween(180, (t) => {
     hoverScale = mix(from, target, t);
@@ -210,6 +217,8 @@ function showWork() {
   workCover.style.visibility = '';
   home.hidden = true;
   preview.hidden = true;
+  previewDismiss.hidden = true;
+  pinnedPreview = false;
   cover.style.opacity = 0;
   work.querySelector('.back').focus({preventScroll: true});
 }
@@ -247,6 +256,8 @@ function showHome() {
   progress = travel = hoverScale = 0;
   home.hidden = false;
   preview.hidden = true;
+  previewDismiss.hidden = true;
+  pinnedPreview = false;
   work.hidden = true;
   work.style.visibility = '';
   screen.setAttribute('aria-expanded', 'false');
@@ -264,15 +275,11 @@ screen.addEventListener('pointerenter', (event) => {
   }
 });
 screen.addEventListener('pointerleave', () => clearTimeout(enterTimer));
-screen.addEventListener('click', (event) => {
+screen.addEventListener('click', async (event) => {
   if (event.pointerType === 'touch' || touchInput.matches) {
-    if (home.hidden || home.matches('[data-lab], [data-note], [data-about], [data-music-panel]')) return;
-    cancelAnimationFrame(frame);
-    clearTimeout(enterTimer);
-    clearTimeout(leaveTimer);
-    screen.setAttribute('aria-expanded', 'false');
-    history.pushState(null, '', '#work');
-    showWork();
+    const keyboard = event.detail === 0;
+    if (!artworkReady) await artwork.catch(() => {});
+    if (!home.hidden) openPreview(keyboard, true);
     return;
   }
   if (state === 'open') {
@@ -307,6 +314,7 @@ preview.addEventListener('blur', () => {
   trackLeave();
 });
 preview.addEventListener('click', enterWork);
+previewDismiss.addEventListener('click', () => closePreview(true));
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') closePreview(true);
 });
@@ -327,7 +335,7 @@ window.addEventListener('resize', () => { if (!home.hidden) measure(); });
 if (isWorkRoute()) showWork();
 else measure();
 const sceneReady = scene.decode().then(() => { home.dataset.sceneReady = ''; });
-Promise.all([sceneReady, cover.decode()]).then(() => {
+const artwork = Promise.all([sceneReady, cover.decode()]).then(() => {
   artworkReady = true;
   if (!home.hidden) measure();
 });
