@@ -82,20 +82,45 @@ function render(landingId) {
     button.className = 'guest-note';
     button.style.setProperty('--tilt',`${Math.max(-3,Math.min(3,Number(note.rotation)||0))}deg`);
     noteContent(note,button);
-    button.addEventListener('click',() => open('read',button,note));
-    if (canManage) button.addEventListener('contextmenu',event => {
-      event.preventDefault();
-      dismissNoteMenu();
-      menuNote = note;
-      menuAnchor = button;
-      noteMenu.hidden = false;
-      const bounds = button.getBoundingClientRect();
-      const x = event.clientX || bounds.left;
-      const y = event.clientY || bounds.bottom;
-      noteMenu.style.left = `${Math.max(8,Math.min(x,innerWidth-noteMenu.offsetWidth-8))}px`;
-      noteMenu.style.top = `${Math.max(8,Math.min(y,innerHeight-noteMenu.offsetHeight-8))}px`;
-      noteMenu.focus({preventScroll:true});
+    let held = false;
+    button.addEventListener('click',event => {
+      if (held && event.detail !== 0) {
+        held = false;
+        return;
+      }
+      open('read',button,note);
     });
+    if (canManage) {
+      button.classList.add('guest-note--manageable');
+      button.title = '长按删除留言';
+      let holdTimer;
+      let startX, startY;
+      const cancelHold = () => clearTimeout(holdTimer);
+      button.addEventListener('pointerdown',event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        held = false;
+        [startX,startY] = [event.clientX,event.clientY];
+        cancelHold();
+        holdTimer = setTimeout(() => {
+          if (!button.isConnected || mode !== 'wall' || !dialog.open) return;
+          held = true;
+          dismissNoteMenu();
+          menuNote = note;
+          menuAnchor = button;
+          noteMenu.hidden = false;
+          noteMenu.style.left = `${Math.max(8,Math.min(startX+10,innerWidth-noteMenu.offsetWidth-8))}px`;
+          noteMenu.style.top = `${Math.max(8,Math.min(startY+10,innerHeight-noteMenu.offsetHeight-8))}px`;
+          noteMenu.focus({preventScroll:true});
+        }, 550);
+      });
+      button.addEventListener('pointermove',event => {
+        if (Math.hypot(event.clientX-startX,event.clientY-startY) > 10) cancelHold();
+      });
+      for (const event of ['pointerup','pointercancel','pointerleave']) {
+        button.addEventListener(event,cancelHold);
+      }
+      button.addEventListener('contextmenu',event => event.preventDefault());
+    }
     grid.append(button);
     if (note.id === landingId) landing = button;
   }
