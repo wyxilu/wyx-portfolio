@@ -2,7 +2,7 @@ FROM node:24-alpine
 WORKDIR /app
 COPY cloudbase/native/package*.json ./
 RUN npm ci --omit=dev --ignore-scripts
-COPY cloudbase/native/server.mjs ./
+COPY cloudbase/native/server.mjs cloudbase/native/storage.mjs ./
 COPY dist ./dist
 COPY dist/server/index.js ./worker.mjs
 RUN rm -r dist/server

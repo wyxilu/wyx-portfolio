@@ -4,55 +4,60 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {DatabaseSync} from 'node:sqlite';
+import {openStorage} from './storage.mjs';
 
 const project = resolve(process.env.GUESTBOOK_PROJECT_DIR ?? '.');
 const password = process.env.GUESTBOOK_ADMIN_PASSWORD ?? '';
 const origin = new URL(process.env.GUESTBOOK_FRONTEND_ORIGIN).origin;
 if (password.length < 16) throw new Error('Set an admin password of at least 16 characters.');
 const {default:worker} = await import(pathToFileURL(resolve(project,process.env.GUESTBOOK_WORKER_PATH ?? 'dist/server/index.js')));
-const db = new DatabaseSync(resolve(process.env.GUESTBOOK_DATA_DIR ?? '/data','guestbook.sqlite'));
-db.exec('PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS guestbook_imports (id TEXT PRIMARY KEY)');
-function transaction(action) {
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    const result = action();
-    db.exec('COMMIT');
-    return result;
-  } catch (error) {
-    db.exec('ROLLBACK');
-    throw error;
+const storage = process.env.GUESTBOOK_STORAGE_ORIGIN ? await openStorage(process.env) : null;
+function openSQLite() {
+  const db = new DatabaseSync(resolve(process.env.GUESTBOOK_DATA_DIR ?? '/data','guestbook.sqlite'));
+  db.exec('PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS guestbook_imports (id TEXT PRIMARY KEY)');
+  function transaction(action) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const result = action();
+      db.exec('COMMIT');
+      return result;
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
   }
-}
-transaction(() => {
-  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='guestbook_notes'").get()) {
-    db.exec(readFileSync(resolve(project,'drizzle/0000_guestbook.sql'),'utf8'));
-  }
-  const seed = process.env.GUESTBOOK_SEED_JSON;
-  if (!seed) return;
-  const importId = createHash('sha256').update(seed).digest('hex');
-  if (db.prepare('SELECT 1 FROM guestbook_imports WHERE id=?').get(importId)) return;
-  const notes = JSON.parse(seed);
-  if (!Array.isArray(notes)) throw new Error('GUESTBOOK_SEED_JSON must be an array.');
-  const insert = db.prepare(`INSERT INTO guestbook_notes
-    (id,message,author,color,createdAt,status,rotation) VALUES (?,?,?,?,?,'published',?)
-    ON CONFLICT(id) DO NOTHING`);
-  for (const {id,message,author,color,createdAt,rotation} of notes) {
-    insert.run(id,message,author,color,createdAt,rotation);
-  }
-  db.prepare('INSERT INTO guestbook_imports VALUES (?)').run(importId);
-});
+  transaction(() => {
+    if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='guestbook_notes'").get()) {
+      db.exec(readFileSync(resolve(project,'drizzle/0000_guestbook.sql'),'utf8'));
+    }
+    const seed = process.env.GUESTBOOK_SEED_JSON;
+    if (!seed) return;
+    const importId = createHash('sha256').update(seed).digest('hex');
+    if (db.prepare('SELECT 1 FROM guestbook_imports WHERE id=?').get(importId)) return;
+    const notes = JSON.parse(seed);
+    if (!Array.isArray(notes)) throw new Error('GUESTBOOK_SEED_JSON must be an array.');
+    const insert = db.prepare(`INSERT INTO guestbook_notes
+      (id,message,author,color,createdAt,status,rotation) VALUES (?,?,?,?,?,'published',?)
+      ON CONFLICT(id) DO NOTHING`);
+    for (const {id,message,author,color,createdAt,rotation} of notes) {
+      insert.run(id,message,author,color,createdAt,rotation);
+    }
+    db.prepare('INSERT INTO guestbook_imports VALUES (?)').run(importId);
+  });
 
-const DB = {
-  prepare(sql) {
-    const statement = db.prepare(sql);
-    const bind = (...values) => ({
-      all: () => ({results:statement.all(...values)}),
-      first: () => statement.get(...values) ?? null
-    });
-    return {...bind(),bind};
-  },
-  batch: statements => transaction(() => statements.map(statement => statement.all()))
-};
+  return {
+    prepare(sql) {
+      const statement = db.prepare(sql);
+      const bind = (...values) => ({
+        all: () => ({results:statement.all(...values)}),
+        first: () => statement.get(...values) ?? null
+      });
+      return {...bind(),bind};
+    },
+    batch: statements => transaction(() => statements.map(statement => statement.all()))
+  };
+}
+const DB = storage ? undefined : openSQLite();
 
 const sign = value => createHmac('sha256',password).update(value).digest('hex');
 const matches = (left,right) => timingSafeEqual(Buffer.from(sign(left),'hex'),Buffer.from(sign(right),'hex'));
@@ -82,7 +87,9 @@ app.use('/api/notes',express.raw({type:() => true,limit:4096}),async (request,re
   }
   if (request.socket.remoteAddress) headers.set('cf-connecting-ip',request.socket.remoteAddress);
   const token = /(?:^|;\s*)guestbook_owner=(\d+)\.([a-f0-9]{64})(?:;|$)/.exec(request.get('cookie') ?? '');
-  if (token && Number(token[1]) > Date.now() && matches(token[2],sign(token[1]))) {
+  const isOwner = Boolean(token && Number(token[1]) > Date.now() && matches(token[2],sign(token[1])));
+  if (storage) return storage(request,response,{isOwner,origin});
+  if (isOwner) {
     headers.set('oai-authenticated-user-id','owner');
   }
   const method = request.method;

@@ -59,3 +59,16 @@ write/read API under one hostname.
   pointing traffic to the new site at cutover. The old database is retained
   separately. The existing static hostname needs a domain mapping or a switch
   to the cloud service hostname to serve the new application.
+
+### CloudBase private bucket mode
+
+Set `GUESTBOOK_STORAGE_ORIGIN` to the PG Storage HTTPS API origin
+(`https://<envId>.api.tcloudbasegateway.com` per the CloudBase PG Storage OpenAPI
+specification), `GUESTBOOK_STORAGE_BUCKET` to `wyxportfolio-guestbook`, and
+`GUESTBOOK_STORAGE_SERVICE_KEY` to the CloudBase `service_role` API Key in the
+container environment only. Use the logical private bucket name, as opposed
+to the underlying COS bucket name. Keep normal visitors out of bucket policies.
+Storage mode uses the existing `Dockerfile.cloudbase` from repository root
+and does not need a mounted volume or VPC. Set the same frontend origin, owner
+password, and optional seed as in the standalone instructions. Verify the
+service can authenticate to storage before cutting over the public site.
