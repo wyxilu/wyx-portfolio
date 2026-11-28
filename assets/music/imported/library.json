@@ -1,0 +1,145 @@
+{
+  "albums": [
+    {
+      "id": "5802bb2f64351c01",
+      "title": "动感",
+      "groupArtist": "动感",
+      "art": "assets/music/imported/5802bb2f64351c01-cover.webp",
+      "artSource": "uploaded",
+      "accent": "#d0a960",
+      "position": "center",
+      "tracks": [
+        {
+          "id": "05a0517a3d392f2c7622ca81f1149fda4ec21c7b48da15137e7fde90ad30376d",
+          "album": "5802bb2f64351c01",
+          "title": "funk",
+          "artist": "歌手待确认",
+          "originalAlbum": null,
+          "metadataSource": "filename",
+          "duration": "1:59",
+          "seconds": 119.013875,
+          "src": "assets/music/imported/05a0517a3d392f2c7622ca81f1149fda4ec21c7b48da15137e7fde90ad30376d.mp3",
+          "sourceFormat": "mp3"
+        },
+        {
+          "id": "257477277d57e8433a29480a0f7ebb41d69bf872711b2be45482fa2ed71c47b2",
+          "album": "5802bb2f64351c01",
+          "title": "funk2",
+          "artist": "歌手待确认",
+          "originalAlbum": null,
+          "metadataSource": "filename",
+          "duration": "1:41",
+          "seconds": 101.04,
+          "src": "assets/music/imported/257477277d57e8433a29480a0f7ebb41d69bf872711b2be45482fa2ed71c47b2.mp3",
+          "sourceFormat": "mp3"
+        }
+      ]
+    },
+    {
+      "id": "59dde6608d1a4717",
+      "title": "活力",
+      "groupArtist": "活力",
+      "art": "assets/music/imported/59dde6608d1a4717-cover.webp",
+      "artSource": "uploaded",
+      "accent": "#d0a960",
+      "position": "center",
+      "tracks": [
+        {
+          "id": "c9820f1d828a1dfc2347f5f7758712db517a13235bdedcac78cac5944ae2e35a",
+          "album": "59dde6608d1a4717",
+          "title": "活力",
+          "artist": "歌手待确认",
+          "originalAlbum": null,
+          "metadataSource": "filename",
+          "duration": "2:31",
+          "seconds": 150.595906,
+          "src": "assets/music/imported/c9820f1d828a1dfc2347f5f7758712db517a13235bdedcac78cac5944ae2e35a.mp3",
+          "sourceFormat": "mp3"
+        },
+        {
+          "id": "9d4ccb4903e58cc2987dc89bac2cd9dd41aac918f15d31cefbfc488b777994f6",
+          "album": "59dde6608d1a4717",
+          "title": "活力2",
+          "artist": "歌手待确认",
+          "originalAlbum": null,
+          "metadataSource": "filename",
+          "duration": "2:23",
+          "seconds": 143.438344,
+          "src": "assets/music/imported/9d4ccb4903e58cc2987dc89bac2cd9dd41aac918f15d31cefbfc488b777994f6.mp3",
+          "sourceFormat": "mp3"
+        }
+      ]
+    },
+    {
+      "id": "0e302b4b333822bb",
+      "title": "舒缓",
+      "groupArtist": "舒缓",
+      "art": "assets/music/imported/0e302b4b333822bb-cover.webp",
+      "artSource": "uploaded",
+      "accent": "#d0a960",
+      "position": "center",
+      "tracks": [
+        {
+          "id": "7e431ede8d2eb4ead2fc1d2c194a272b3d41dbfa1a5a85533beeadb1bb95282b",
+          "album": "0e302b4b333822bb",
+          "title": "舒缓 1",
+          "artist": "歌手待确认",
+          "originalAlbum": null,
+          "metadataSource": "filename",
+          "duration": "2:08",
+          "seconds": 127.529781,
+          "src": "assets/music/imported/7e431ede8d2eb4ead2fc1d2c194a272b3d41dbfa1a5a85533beeadb1bb95282b.mp3",
+          "sourceFormat": "mp3"
+        },
+        {
+          "id": "7c12a976a619914f9a9a2f58d7d502dadc9c04a35255052c7a907d382d85a579",
+          "album": "0e302b4b333822bb",
+          "title": "舒缓 2",
+          "artist": "歌手待确认",
+          "originalAlbum": null,
+          "metadataSource": "filename",
+          "duration": "2:08",
+          "seconds": 128.208969,
+          "src": "assets/music/imported/7c12a976a619914f9a9a2f58d7d502dadc9c04a35255052c7a907d382d85a579.mp3",
+          "sourceFormat": "mp3"
+        }
+      ]
+    },
+    {
+      "id": "a6a935c94cb18559",
+      "title": "轻松",
+      "groupArtist": "轻松",
+      "art": "assets/music/imported/a6a935c94cb18559-cover.webp",
+      "artSource": "uploaded",
+      "accent": "#d0a960",
+      "position": "center",
+      "tracks": [
+        {
+          "id": "9b51ce62297326f2178e2796d9154c3cfb0dd2b92deef960bbca8e0ed6116b3a",
+          "album": "a6a935c94cb18559",
+          "title": "轻松 (2)",
+          "artist": "歌手待确认",
+          "originalAlbum": null,
+          "metadataSource": "filename",
+          "duration": "1:47",
+          "seconds": 107.493875,
+          "src": "assets/music/imported/9b51ce62297326f2178e2796d9154c3cfb0dd2b92deef960bbca8e0ed6116b3a.mp3",
+          "sourceFormat": "mp3"
+        },
+        {
+          "id": "a06eab72307b95f19475a2137bd804dee433a696e8d00c6083840160a2ce932a",
+          "album": "a6a935c94cb18559",
+          "title": "轻松",
+          "artist": "歌手待确认",
+          "originalAlbum": null,
+          "metadataSource": "filename",
+          "duration": "4:09",
+          "seconds": 249.155906,
+          "src": "assets/music/imported/a06eab72307b95f19475a2137bd804dee433a696e8d00c6083840160a2ce932a.mp3",
+          "sourceFormat": "mp3"
+        }
+      ]
+    }
+  ],
+  "aliases": {}
+}
