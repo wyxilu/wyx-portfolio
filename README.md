@@ -12,6 +12,7 @@ For public visitor submissions, deploy the guestbook Worker with a D1 database
 and apply the SQL migration. Configure `NOTES_PUBLIC_ORIGIN=https://wyxilu.github.io`
 on that Worker. Publish the static export with
 `GUESTBOOK_API_ORIGIN=https://your-worker.example` in the packaging environment.
-Without that setting, the static export explains that shared storage is not
-connected. Keep moderation on the authenticated Worker host. The Pages frontend
+The checked-in Pages and CloudBase builds point to the existing shared API.
+Set the backend allowlist to the exact frontend HTTPS origins, separated by
+commas, when adding a new deployment domain. Keep moderation on the authenticated Worker host. The Pages frontend
 only calls the visitor read and submit endpoints.

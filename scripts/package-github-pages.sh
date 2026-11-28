@@ -11,9 +11,13 @@ from html import escape
 from pathlib import Path
 from urllib.parse import urlsplit
 import os
+import re
 import sys
 
-origin = os.environ.get('GUESTBOOK_API_ORIGIN', '').rstrip('/')
+origin = os.environ.get('GUESTBOOK_API_ORIGIN')
+if origin is None:
+    raise SystemExit(0)
+origin = origin.rstrip('/')
 if origin:
     url = urlsplit(origin)
     if (
@@ -25,5 +29,7 @@ if origin:
 path = Path(sys.argv[1]) / 'index.html'
 source = path.read_text()
 metadata = f'<meta name="guestbook-api" content="{escape(origin, quote=True)}">'
+source = re.sub(r'^  <meta name="guestbook-api"[^>]*>\s*
+', '', source, count=1, flags=re.M)
 path.write_text(source.replace('</head>', f'  {metadata}\n</head>', 1))
 PY

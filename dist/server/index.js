@@ -132,8 +132,9 @@ export default {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     const origin = request.headers.get('origin');
+    const allowedOrigins = (env.NOTES_PUBLIC_ORIGIN ?? '').split(',').map(value => value.trim());
     const externalVisitor = Boolean(origin && origin !== url.origin &&
-      origin === env.NOTES_PUBLIC_ORIGIN && url.pathname === '/api/notes');
+      allowedOrigins.includes(origin) && url.pathname === '/api/notes');
     const cors = new Headers({Vary:'Origin'});
     if (externalVisitor) cors.set('Access-Control-Allow-Origin',origin);
 
