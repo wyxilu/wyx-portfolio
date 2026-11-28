@@ -1,3 +1,4 @@
+import {showDrinkFeedback} from './character-effects.js';
 import {music} from './music.js';
 import {loadAlbums, characterClips} from './music-library.js?v=2';
 import {AlbumCoverFlow} from './album-coverflow.js';
@@ -162,6 +163,7 @@ async function playDrink(worn) {
       ordinaryLoop.pause();
       showClip(video,true);
     }));
+    showDrinkFeedback();
     if (worn && wornLoop) workRequested = true;
     if (!worn || !wornLoop || home.hidden || document.hidden) showClip(worn ? wornFrame : null);
     return true;

@@ -7,17 +7,19 @@ body { margin: 0; }
 [hidden] { display: none !important; }
 #home, #scene-layer, #screen { position: fixed; inset: 0; }
 #home { background: #f5f3f5; }
-#scene-layer {
+#scene-layer, .character-effects {
   width: min(37.45svh, 72vw);
-  height: fit-content;
   margin: auto;
+}
+#scene-layer {
+  height: fit-content;
   transform-origin: center;
   mask-image: linear-gradient(transparent, #000 5%, #000 96%, transparent),
     linear-gradient(90deg, transparent, #000 2%, #000 99%, transparent);
   mask-composite: intersect;
 }
 @media (max-width: 600px) {
-  #scene-layer { width: min(73vw, 45svh); }
+  #scene-layer, .character-effects { width: min(73vw, 45svh); }
 }
 #scene { display: block; width: 100%; height: auto; }
 .typing-loop, .rest-motion { display: none; }
@@ -116,3 +118,43 @@ body { margin: 0; }
 @media (prefers-reduced-motion: reduce) { .arrow { transition: none; } }
 html { scrollbar-gutter: stable; }
 #preview[inert] { pointer-events: none; }
+
+.character-effects,
+.character-effects * { pointer-events: none; }
+.character-effects {
+  position: fixed;
+  inset: 50% 0 auto;
+  aspect-ratio: 1108 / 1420;
+  transform: translateY(-50%);
+  z-index: 1;
+}
+.character-effect-group { position: absolute; inset: 0; }
+.character-particle {
+  position: absolute;
+  opacity: 0;
+  white-space: nowrap;
+  line-height: 1;
+  font-size: var(--size);
+  animation-fill-mode: both;
+  animation-timing-function: ease-in-out;
+}
+.character-particle--text {
+  font-weight: 600;
+  font-size: clamp(14px, 3.9vw, var(--size));
+  animation-name: character-label-rise;
+}
+.character-particle--shape { animation-name: character-shape-rise; }
+@keyframes character-label-rise {
+  0% { opacity: 0; transform: translateY(5px); }
+  17%, 39% { opacity: var(--alpha); transform: translateY(0); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)); }
+}
+@keyframes character-shape-rise {
+  0% { opacity: 0; transform: scale(.6) rotate(var(--tilt)); }
+  22% { opacity: var(--alpha); transform: translate(-3px, -6px) rotate(-6deg); }
+  52% { opacity: var(--alpha); transform: translate(3px, -16px) rotate(5deg); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--tilt)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .character-effects { display: none; }
+}
