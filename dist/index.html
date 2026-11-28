@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>王艺璇 · Portfolio</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="screen.js"></script>
+  <script type="module" src="home-motion.js"></script>
+  <script type="module" src="portfolio.js"></script>
+  <link rel="stylesheet" href="portfolio.css">
+  <link rel="stylesheet" href="gallery.css">
+  <link rel="stylesheet" href="about.css">
+  <link rel="stylesheet" href="guestbook.css">
+  <link rel="stylesheet" href="explore-guide.css">
+  <link rel="stylesheet" href="home-contacts.css">
+  <script type="module" src="home-contacts.js"></script>
+  <link rel="stylesheet" href="creative-lab.css">
+  <script type="module" src="creative-lab.js"></script>
+  <script type="module" src="explore-guide.js"></script>
+  <script type="module" src="guestbook.js"></script>
+  <script type="module" src="about.js"></script>
+  <link rel="stylesheet" href="music.css">
+  <link rel="stylesheet" href="album-coverflow.css">
+  <script type="module" src="headphone-scene.js?v=2"></script>
+  <script type="module" src="music.js"></script>
+  <script type="module" src="gallery.js"></script>
+</head>
+<body>
+  <main id="home">
+    <header class="home-intro">
+      <h1 lang="en">Yixuan Wang</h1>
+      <p>我是一名热爱创意与技术的设计师，<br>以 AI 拓展创意边界，以设计赋予技术价值。</p>
+    </header>
+    <nav class="home-contacts" aria-label="联系方式">
+      <a class="home-contact-button" data-contact="email" aria-label="给我发送邮件"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.7 7 8.3 6 8.3-6"/></svg><span class="home-contact-tip" aria-hidden="true">给我发送邮件</span></a>
+      <button type="button" class="home-contact-button" data-contact="phone" aria-label="复制电话号码"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.7 3.2 9 3c.5 0 .8.2 1 .6l1.3 3.7c.1.4.1.7-.2 1l-1.6 1.5a13 13 0 0 0 4.7 4.7l1.5-1.6c.3-.3.6-.3 1-.2l3.7 1.3c.4.2.6.5.6 1l-.2 2.3a2 2 0 0 1-2.1 1.8C10.8 18.7 5.3 13.2 4.9 5.3a2 2 0 0 1 1.8-2.1Z"/></svg><svg class="home-contact-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span class="home-contact-tip" aria-hidden="true">复制电话号码</span></button>
+      <button type="button" class="home-contact-button" data-contact="wechat" aria-label="复制微信号"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.3 8.5C13.8 5.9 11.2 4 8 4 4.5 4 2 6.3 2 9.1c0 1.5.7 2.7 1.9 3.7L3.4 15l2.5-1.2c.7.2 1.4.3 2.1.3m14-1.2c0-2.5-2.4-4.5-5.4-4.5s-5.4 2-5.4 4.5 2.4 4.5 5.4 4.5c.6 0 1.2-.1 1.8-.3l2.2 1.1-.4-1.9c1.1-.9 1.8-2 1.8-3.4Z"/><path d="M6 8h.1m3.9 0h.1m4.7 4h.1m3.5 0h.1" stroke-width="2.2"/></svg><svg class="home-contact-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span class="home-contact-tip" aria-hidden="true">复制微信号</span></button>
+      <button type="button" aria-expanded="false" aria-controls="home-wechat-qr" class="home-contact-button" data-contact="qr" aria-label="扫码添加微信"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx=".5"/><rect x="15" y="3" width="6" height="6" rx=".5"/><rect x="3" y="15" width="6" height="6" rx=".5"/><path d="M15 15h3v3h3v3h-6m6-8v2m-6 3v-3m-3-3h2"/></svg><span class="home-contact-tip" aria-hidden="true">扫码添加微信</span></button>
+      <div class="home-contact-status" role="status"></div>
+      <figure id="home-wechat-qr" class="home-contact-qr" inert>
+        <img alt="微信二维码" width="349" height="232" loading="lazy">
+        <figcaption>扫码添加微信</figcaption>
+      </figure>
+    </nav>
+    <button class="explore-toggle" type="button" aria-expanded="false" aria-controls="explore-guide">
+      <b>如何使用</b><span class="explore-icon" aria-hidden="true">✧</span>
+    </button>
+    <div id="explore-guide" class="explore-guide" role="group" aria-label="探索指南" inert>
+      <svg aria-hidden="true" class="explore-lines"></svg>
+      <div class="explore-labels"></div>
+      <p class="explore-dismiss">点击任意空白区域关闭指引</p>
+    </div>
+    <div id="scene-layer">
+      <img id="scene" src="assets/workspace.png" width="1108" height="1420" alt="王艺璇坐在工作台前，笔记本电脑上显示作品集封面">
+      <video class="typing-loop" aria-hidden="true" autoplay muted playsinline loop preload="none" poster="assets/typing-poster.webp" data-src="assets/typing-working.mp4"></video>
+      <video class="rest-motion" aria-hidden="true" muted playsinline preload="none"></video>
+      <button type="button" class="note-hotspot" aria-label="想对我说的话 · Leave a note" aria-haspopup="dialog" aria-controls="note-dialog"></button>
+      <button type="button" class="about-hotspot" aria-label="关于我" aria-haspopup="dialog" aria-expanded="false">
+        <span aria-hidden="true"><b lang="en">About Me ↗</b><small>点击查看自我介绍</small></span>
+      </button>
+      <button type="button" class="drink-hotspot" aria-label="喝口水吧"></button>
+      <button type="button" class="headphone-hotspot" aria-label="打开耳机音乐"></button>
+      <span class="headphone-position-note" aria-hidden="true">耳机状态模拟</span>
+    </div>
+    <span class="drink-hint" hidden aria-hidden="true">喝口水吧</span>
+    <button type="button" class="collage-hotspot" aria-label="探索创意实验" aria-haspopup="dialog" aria-controls="creative-lab"></button>
+    <button id="screen" type="button" aria-label="预览作品集" aria-controls="preview" aria-expanded="false"></button>
+  </main>
+    <aside class="note-wall" aria-labelledby="note-wall-title" hidden>
+      <button type="button" class="note-close note-wall-close" aria-label="关闭留言墙">×</button>
+      <header>
+        <h2 id="note-wall-title" lang="en">Words for me.</h2>
+        <p>来自访客的留言 <span lang="en">Little thoughts from lovely visitors.</span></p>
+        <button type="button" class="note-admin-link" hidden>管理留言</button>
+      </header>
+      <p class="note-toast" role="status"></p>
+      <div class="note-wall-scroll" tabindex="0" aria-label="访客便利贴">
+        <p class="note-count" role="status"></p>
+        <p class="note-empty">正在读取留言…</p>
+        <div class="note-grid"></div>
+        <button type="button" class="note-more" hidden>查看更多留言 ↓</button>
+      </div>
+    </aside>
+  <img id="cover" src="assets/cover.png" alt="" aria-hidden="true">
+  <a id="preview" href="#work" aria-label="进入作品集" hidden>
+    <span>EXPLORE MY WORK <span class="arrow" aria-hidden="true">↗</span></span>
+  </a>
+  <section id="work" aria-label="王艺璇的作品集" hidden>
+    <a class="back" href="#">← 返回首页</a>
+    <div class="portfolio-stage" data-mode="idle">
+      <img id="work-cover" src="assets/cover.png" alt="王艺璇作品集封面">
+      <div class="portfolio-backdrop" aria-hidden="true"></div>
+      <div class="portfolio-bands" aria-hidden="true">
+        <img src="assets/interactive/contents-top.png" alt="">
+        <img src="assets/interactive/contents-bottom.png" alt="">
+      </div>
+      <h1 class="contents-heading">目录 <span>contents</span></h1>
+      <div class="puzzle-pieces"></div>
+      <img class="puzzle-assembled" src="assets/interactive/assembled.png" alt="">
+      <img class="portfolio-title" src="assets/interactive/title.png" alt="">
+      <button type="button" class="puzzle-entry" aria-label="预览拼图目录">
+        <span>点击查看目录 <i aria-hidden="true">↗</i><small>EXPLORE CONTENTS</small></span>
+      </button>
+      <div class="portfolio-contacts"></div>
+      <button type="button" class="portfolio-return" hidden>← 返回封面</button>
+      <div class="portfolio-feedback" role="status"></div>
+    </div>
+    <div class="reader">
+      <a href="assets/portfolio.pdf">打开完整 PDF ↗</a>
+      <iframe loading="lazy" title="王艺璇作品集 PDF" data-src="assets/portfolio.pdf"></iframe>
+    </div>
+  </section>
+  <div class="mini-music" role="group" aria-label="音乐播放器" data-playing="false" hidden>
+    <button type="button" class="mini-music-toggle" aria-label="播放音乐">
+      <span aria-hidden="true" class="mini-music-icon mini-music-play-icon"></span>
+      <span aria-hidden="true" class="mini-music-icon mini-music-pause-icon"></span>
+    </button>
+    <span class="mini-music-state" aria-live="polite">Paused</span>
+    <span class="mini-music-divider" aria-hidden="true"></span>
+    <button type="button" class="mini-music-track"></button>
+  </div>
+  <div class="music-notice" role="status" hidden></div>
+</body>
+</html>

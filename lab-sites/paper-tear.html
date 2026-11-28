@@ -1,0 +1,1045 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>撕纸拼贴</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+    </style>
+    <style>
+      :root {
+        --bg: #f4f4f1;
+        --ink: #111110;
+        --mut: #6d6d68;
+        --line: #111110;
+        --hair: rgba(17,17,16,.16);
+        --panel: #ffffff;
+        --mat: #ffffff;
+        --mat-line: #111110;
+        --frame-bg: #101013;
+        --btn-bg: #111110;
+        --btn-ink: #f6f6f3;
+        --shadow: 0 34px 70px rgba(10,10,10,.22), 0 6px 18px rgba(10,10,10,.14);
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d0d0e;
+          --ink: #f1f1ec;
+          --mut: #9b9b94;
+          --line: #f1f1ec;
+          --hair: rgba(241,241,236,.18);
+          --panel: #171718;
+          --mat: #1d1d1f;
+          --mat-line: #3d3d40;
+          --frame-bg: #000000;
+          --btn-bg: #f1f1ec;
+          --btn-ink: #111110;
+          --shadow: 0 34px 70px rgba(0,0,0,.6), 0 6px 18px rgba(0,0,0,.5);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Noto Serif SC", "Songti SC", serif;
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+      }
+      .page {
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 0 clamp(16px, 4vw, 44px);
+      }
+
+      /* ---------- header ---------- */
+      header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 20px 0 14px;
+        border-bottom: 1px solid var(--line);
+        flex-wrap: wrap;
+      }
+      .brand { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+      .brand h1 { font-size: 22px; font-weight: 900; letter-spacing: .35em; margin: 0; }
+      .brand .latin {
+        font-family: "Cormorant Garamond", serif;
+        font-size: 13px; letter-spacing: .32em; text-transform: uppercase; color: var(--mut);
+      }
+      .head-meta {
+        font-family: "Cormorant Garamond", serif;
+        font-size: 13px; letter-spacing: .22em; text-transform: uppercase; color: var(--mut);
+        white-space: nowrap;
+      }
+      .head-meta b { color: var(--ink); font-weight: 600; }
+
+      /* ---------- stage ---------- */
+      .stage-wrap {
+        position: relative;
+        flex: 1 1 auto;
+        min-height: 400px;
+      }
+      #stage {
+        position: absolute; inset: 0;
+        width: 100%; height: 100%;
+        display: block;
+      }
+      .frame {
+        position: absolute;
+        background: var(--frame-bg);
+        border: 10px solid var(--mat);
+        outline: 1px solid var(--mat-line);
+        box-shadow: var(--shadow);
+        pointer-events: none;
+      }
+      .frame::after {
+        content: "";
+        position: absolute; inset: 0;
+        background: radial-gradient(120% 90% at 50% 42%, transparent 55%, rgba(0,0,0,.28) 100%);
+      }
+      .piece { will-change: transform; }
+      .piece path {
+        stroke: rgba(255,255,255,.30);
+        stroke-width: 1.1;
+        stroke-linejoin: round;
+        filter: drop-shadow(1.5px 3px 3px rgba(0,0,0,.35));
+      }
+      .is-scattered .float {
+        animation: floaty var(--fd, 4.5s) ease-in-out var(--fdel, 0s) infinite alternate;
+      }
+      @keyframes floaty {
+        from { transform: translate(0,0) rotate(0deg); }
+        to   { transform: translate(var(--fx, 5px), var(--fy, -7px)) rotate(var(--fr, 2.5deg)); }
+      }
+
+      /* ---------- the three papers ---------- */
+      .papers {
+        position: absolute; inset: 0;
+        display: flex; align-items: center; justify-content: center;
+        pointer-events: none;
+      }
+      .paper {
+        pointer-events: auto;
+        position: relative;
+        width: clamp(118px, 24%, 196px);
+        aspect-ratio: 3 / 4;
+        border: 0;
+        cursor: pointer;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+        font-family: inherit;
+        transition: transform .45s cubic-bezier(.22,1,.36,1), opacity .45s ease, clip-path .3s ease;
+        animation: paperIn .8s cubic-bezier(.22,1,.36,1) backwards;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .paper:nth-child(1) { transform: rotate(-7deg) translateY(6px); margin-right: -26px; z-index: 1; animation-delay: .05s; background: #131313; color: #f2f2ee; }
+      .paper:nth-child(2) { transform: rotate(1.5deg); z-index: 2; animation-delay: .16s; background: #8f8f8c; color: #161616; }
+      .paper:nth-child(3) { transform: rotate(6.5deg) translateY(4px); margin-left: -26px; z-index: 1; animation-delay: .27s; background: #fbfbf8; color: #141414; box-shadow: inset 0 0 0 1px rgba(0,0,0,.14); }
+      .paper:hover { z-index: 5; }
+      .paper:nth-child(1):hover { transform: rotate(-8.5deg) translateY(-8px); }
+      .paper:nth-child(2):hover { transform: rotate(.5deg) translateY(-10px); }
+      .paper:nth-child(3):hover { transform: rotate(8deg) translateY(-8px); }
+      .paper .ch { font-size: clamp(38px, 6vw, 54px); font-weight: 900; line-height: 1; }
+      .paper .no {
+        font-family: "Cormorant Garamond", serif;
+        font-size: 11px; letter-spacing: .3em; text-transform: uppercase; opacity: .62;
+      }
+      .paper .tear-hint { font-size: 11px; letter-spacing: .28em; opacity: 0; transition: opacity .25s; }
+      .paper:hover .tear-hint, .paper:focus-visible .tear-hint { opacity: .75; }
+      .paper:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+      .paper.torn { opacity: 0; transform: rotate(14deg) translateY(26px) scale(.86) !important; pointer-events: none; }
+      @keyframes paperIn {
+        from { opacity: 0; transform: translateY(26px) rotate(0deg); }
+      }
+      .papers.gone { display: none; }
+
+      /* ---------- info / controls ---------- */
+      .info-row {
+        display: flex; align-items: flex-end; justify-content: space-between;
+        gap: 18px; flex-wrap: wrap;
+        padding: 18px 0 4px;
+      }
+      .caption { min-height: 58px; }
+      .caption .kicker {
+        font-family: "Cormorant Garamond", serif;
+        font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: var(--mut);
+        margin-bottom: 5px;
+      }
+      .caption h2 { margin: 0; font-size: clamp(21px, 3.6vw, 30px); font-weight: 900; letter-spacing: .12em; }
+      .caption h2 .artist { font-size: .58em; font-weight: 500; color: var(--mut); letter-spacing: .2em; margin-left: 10px; }
+      .caption .sub { margin-top: 5px; font-size: 12.5px; color: var(--mut); letter-spacing: .14em; }
+      .controls { display: flex; gap: 10px; flex-wrap: wrap; }
+      .btn {
+        font-family: inherit;
+        min-height: 46px;
+        padding: 0 24px;
+        font-size: 14px; letter-spacing: .22em;
+        cursor: pointer;
+        border: 1px solid var(--line);
+        background: transparent; color: var(--ink);
+        transition: background .25s, color .25s, opacity .25s, transform .15s;
+      }
+      .btn:active { transform: scale(.97); }
+      .btn.primary { background: var(--btn-bg); color: var(--btn-ink); }
+      .btn.primary:hover:not(:disabled) { opacity: .82; }
+      .btn.ghost:hover:not(:disabled) { background: var(--ink); color: var(--bg); }
+      .btn:disabled { opacity: .28; cursor: default; }
+      .hint {
+        padding: 10px 0 0;
+        font-size: 13px; letter-spacing: .18em; color: var(--mut);
+        display: flex; align-items: center; gap: 10px;
+      }
+      .hint::before { content: ""; width: 26px; height: 1px; background: var(--mut); flex: none; }
+      .hint .pulse { animation: pulse 1.6s ease-in-out infinite; }
+      @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+      /* ---------- gallery ---------- */
+      .gallery {
+        border-top: 1px solid var(--hair);
+        margin-top: 20px;
+        padding: 16px 0 30px;
+      }
+      .gallery-head {
+        display: flex; align-items: baseline; gap: 14px; margin-bottom: 14px;
+      }
+      .gallery-head .t { font-size: 14px; font-weight: 700; letter-spacing: .3em; }
+      .gallery-head .latin {
+        font-family: "Cormorant Garamond", serif;
+        font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: var(--mut);
+      }
+      .thumbs { display: flex; flex-wrap: wrap; gap: 12px; }
+      .thumb {
+        width: 78px; padding: 0; border: 1px solid var(--hair);
+        background: var(--panel); cursor: pointer; font-family: inherit;
+        transition: transform .2s, border-color .2s;
+      }
+      .thumb:hover { transform: translateY(-3px); border-color: var(--ink); }
+      .thumb svg { display: block; width: 100%; height: auto; }
+      .thumb .cap {
+        display: block; padding: 5px 3px 6px; font-size: 10.5px; letter-spacing: .06em;
+        color: var(--ink); line-height: 1.45; text-align: center;
+      }
+      .thumbs-empty { font-size: 12.5px; color: var(--mut); letter-spacing: .14em; }
+
+      @media (max-width: 560px) {
+        .brand h1 { font-size: 19px; letter-spacing: .26em; }
+        .stage-wrap { min-height: 340px; }
+        .info-row { align-items: flex-start; flex-direction: column; }
+        .controls { width: 100%; }
+        .controls .btn { flex: 1; }
+        .paper { margin-right: 0 !important; margin-left: 0 !important; width: 31%; }
+        .papers { gap: 6px; padding: 0 8px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .is-scattered .float { animation: none; }
+        .paper { animation: none; }
+        .hint .pulse { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header>
+        <div class="brand">
+          <h1>撕纸拼贴</h1>
+          <span class="latin">Torn Paper Collage</span>
+        </div>
+        <div class="head-meta">碎片 <b id="fragCount">—</b> · 名画拼贴 <b id="workNo">第 〇 幅</b></div>
+      </header>
+
+      <main class="stage-wrap" id="stageWrap">
+        <div class="frame" id="frame"></div>
+        <svg id="stage" aria-label="撕纸拼贴画布">
+          <defs>
+            <filter id="grainF" x="0" y="0" width="100%" height="100%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch" />
+              <feColorMatrix type="saturate" values="0" />
+            </filter>
+          </defs>
+          <g id="artGroup"></g>
+          <g id="fxGroup"></g>
+          <rect id="grain" filter="url(#grainF)" opacity="0.05" pointer-events="none" />
+        </svg>
+
+        <div class="papers" id="papers">
+          <button class="paper" data-paper="0" aria-label="撕开黑色的纸">
+            <span class="ch">黑</span>
+            <span class="no">Paper · No.1</span>
+            <span class="tear-hint">点 我 撕 开</span>
+          </button>
+          <button class="paper" data-paper="1" aria-label="撕开灰色的纸">
+            <span class="ch">灰</span>
+            <span class="no">Paper · No.2</span>
+            <span class="tear-hint">点 我 撕 开</span>
+          </button>
+          <button class="paper" data-paper="2" aria-label="撕开白色的纸">
+            <span class="ch">白</span>
+            <span class="no">Paper · No.3</span>
+            <span class="tear-hint">点 我 撕 开</span>
+          </button>
+        </div>
+      </main>
+
+      <div class="info-row">
+        <div class="caption" id="caption">
+          <div class="kicker" id="capKicker">Before the tear</div>
+          <h2 id="capTitle">三张纸<span class="artist">黑 · 灰 · 白</span></h2>
+          <div class="sub" id="capSub">撕开之后，它们会变成别的颜色。</div>
+        </div>
+        <div class="controls">
+          <button class="btn ghost" id="btnRedo" disabled>打散重拼</button>
+          <button class="btn primary" id="btnNew" disabled>再撕一幅</button>
+        </div>
+      </div>
+      <p class="hint"><span id="hintText">点任意一张纸，把它撕开 —— 三张都撕开，碎片会自己拼成一幅画。</span></p>
+
+      <section class="gallery">
+        <div class="gallery-head">
+          <span class="t">拼成的画</span>
+          <span class="latin">Collected Works</span>
+        </div>
+        <div class="thumbs" id="thumbs">
+          <span class="thumbs-empty" id="thumbsEmpty">还没有作品。第一幅，正在等你撕开。</span>
+        </div>
+      </section>
+    </div>
+
+    <script>
+    (function () {
+      "use strict";
+
+      /* ================= utilities ================= */
+      function mulberry32(a) {
+        return function () {
+          a |= 0; a = (a + 0x6D2B79F5) | 0;
+          var t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+      function lerp(a, b, t) { return a + (b - a) * t; }
+      function hexRgb(h) {
+        h = h.replace("#", "");
+        return [parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)];
+      }
+      function mixHex(h1, h2, t) {
+        var a = hexRgb(h1), b = hexRgb(h2);
+        return "rgb(" + Math.round(lerp(a[0], b[0], t)) + "," + Math.round(lerp(a[1], b[1], t)) + "," + Math.round(lerp(a[2], b[2], t)) + ")";
+      }
+      function jitterColor(colorStr, rng, dl, ds) {
+        var m = /rgb\((\d+),(\d+),(\d+)\)/.exec(colorStr);
+        var r, g, b;
+        if (m) { r = +m[1]; g = +m[2]; b = +m[3]; }
+        else { var c = hexRgb(colorStr); r = c[0]; g = c[1]; b = c[2]; }
+        r /= 255; g /= 255; b /= 255;
+        var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, h = 0, s = 0, d = mx - mn;
+        if (d) {
+          s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+          if (mx === r) h = ((g - b) / d + (g < b ? 6 : 0));
+          else if (mx === g) h = (b - r) / d + 2;
+          else h = (r - g) / d + 4;
+          h *= 60;
+        }
+        l = clamp(l + (rng() * 2 - 1) * dl, 0.03, 0.97);
+        s = clamp(s + (rng() * 2 - 1) * ds, 0, 1);
+        return "hsl(" + h.toFixed(1) + "," + (s * 100).toFixed(1) + "%," + (l * 100).toFixed(1) + "%)";
+      }
+      function hash2(ix, iy) {
+        var v = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453;
+        return v - Math.floor(v);
+      }
+      function distPt(x, y, cx, cy) { var dx = (x - cx) * 0.75, dy = y - cy; return Math.sqrt(dx * dx + dy * dy); }
+      function inEllipse(x, y, cx, cy, rx, ry) {
+        var dx = (x - cx) / rx, dy = (y - cy) / ry;
+        return dx * dx + dy * dy < 1;
+      }
+      function distSeg(x, y, x1, y1, x2, y2) {
+        var dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy;
+        var t = L ? clamp(((x - x1) * dx + (y - y1) * dy) / L, 0, 1) : 0;
+        var px = x1 + t * dx, py = y1 + t * dy;
+        return Math.hypot((x - px) * 0.9, y - py);
+      }
+      var easeOutCubic = function (t) { return 1 - Math.pow(1 - t, 3); };
+      var easeInOutCubic = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+      var easeOutBack = function (t) { var c = 1.35; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+
+      /* ================= the paintings, as colour fields ================= */
+      var STARRY_STARS = [[0.18,0.12,0.030],[0.34,0.21,0.020],[0.60,0.10,0.025],[0.72,0.31,0.018],[0.24,0.43,0.016],[0.56,0.46,0.014],[0.86,0.46,0.020],[0.12,0.31,0.015],[0.45,0.08,0.017]];
+      var WAVE_ARC = [];
+      (function () {
+        var pts = [[0.05,0.82],[0.08,0.52],[0.17,0.30],[0.32,0.185],[0.48,0.155],[0.60,0.21],[0.665,0.315],[0.685,0.42]];
+        for (var i = 0; i < pts.length - 1; i++) {
+          for (var s = 0; s < 6; s++) {
+            var t = s / 6;
+            WAVE_ARC.push({
+              x: lerp(pts[i][0], pts[i + 1][0], t),
+              y: lerp(pts[i][1], pts[i + 1][1], t),
+              r: lerp(0.30, 0.085, (i + t) / (pts.length - 1)),
+              t: (i + t) / (pts.length - 1)
+            });
+          }
+        }
+        WAVE_ARC.push({ x: 0.685, y: 0.42, r: 0.085, t: 1 });
+      })();
+
+      var ARTWORKS = [
+        {
+          id: "starry", title: "星夜", artist: "仿 · 文森特·梵高",
+          features: [
+            { x: 0.845, y: 0.125, r: 0.052, c: "#f6d67c" },
+            { x: 0.18, y: 0.12, r: 0.026, c: "#ffd968" },
+            { x: 0.60, y: 0.10, r: 0.022, c: "#ffe9a8" },
+            { x: 0.72, y: 0.31, r: 0.016, c: "#ffd968" }
+          ],
+          colorAt: function (x, y) {
+            var base = y < 0.45 ? mixHex("#182257", "#2a4486", y / 0.45) : mixHex("#2a4486", "#101736", (y - 0.45) / 0.35);
+            var d = distPt(x, y, 0.45, 0.33), ang = Math.atan2(y - 0.33, (x - 0.45) * 0.75);
+            if (d < 0.36) {
+              var band = Math.sin(ang * 2 + d * 24);
+              if (band > 0.55) base = "#8aa6d8"; else if (band > 0.1) base = "#54749f";
+            }
+            if (y > 0.795 + 0.03 * Math.sin(x * 6.3)) base = "#16283f";
+            if (y > 0.862 + 0.018 * Math.sin(x * 9 + 2)) {
+              base = "#0d1524";
+              if (hash2(Math.floor(x * 34), Math.floor(y * 55)) > 0.72) base = "#ffca6a";
+            }
+            var cyTop = 0.40 + 1.5 * Math.pow(Math.abs(x - 0.085), 1.6);
+            if (x < 0.175 && y > cyTop) base = "#0a130e";
+            for (var i = 0; i < STARRY_STARS.length; i++) {
+              var s = STARRY_STARS[i], sd = distPt(x, y, s[0], s[1]);
+              if (sd < s[2] * 2.3) base = "#47619f";
+              if (sd < s[2]) base = "#ffd968";
+              if (sd < s[2] * 0.5) base = "#fff3b0";
+            }
+            if (distPt(x, y, 0.845, 0.125) < 0.058) base = "#f6d67c";
+            if (distPt(x, y, 0.872, 0.108) < 0.05 && distPt(x, y, 0.845, 0.125) < 0.058) base = "#22366e";
+            return base;
+          }
+        },
+        {
+          id: "scream", title: "呐喊", artist: "仿 · 爱德华·蒙克",
+          features: [],
+          colorAt: function (x, y) {
+            var w = y + 0.035 * Math.sin(x * 10);
+            var sky = ["#e4571e", "#f07f24", "#d63c1e", "#f5a83c", "#e4571e", "#e8632c"];
+            var base = sky[Math.abs(Math.floor(w / 0.095)) % sky.length];
+            var ly = 0.615 - 0.115 * x;
+            if (y > ly) {
+              var blues = ["#274b7a", "#38648f", "#2e557f", "#1f3c63"];
+              base = blues[Math.abs(Math.floor((y + 0.045 * Math.sin(x * 14)) / 0.075)) % blues.length];
+              if (y < ly + 0.035) base = "#59371f";
+            }
+            if (inEllipse(x, y, 0.075, 0.665, 0.035, 0.085)) base = "#1f1a17";
+            if (inEllipse(x, y, 0.155, 0.645, 0.028, 0.07)) base = "#241d18";
+            var bd = distSeg(x, y, 0.0, 1.02, 0.52, 0.615);
+            if (bd < 0.052) base = "#43301e";
+            if (bd < 0.030) base = "#7a4526";
+            if (y > 0.685 && Math.abs(x - 0.52) < 0.052 + (y - 0.685) * 0.55) {
+              base = "#262028";
+              if (Math.abs(x - 0.52) < 0.012) base = "#3a3442";
+            }
+            if (inEllipse(x, y, 0.52, 0.605, 0.078, 0.102)) base = "#e7bd93";
+            if (distPt(x, y, 0.498, 0.588) < 0.010) base = "#241a12";
+            if (distPt(x, y, 0.543, 0.588) < 0.010) base = "#241a12";
+            if (distPt(x, y, 0.521, 0.648) < 0.013) base = "#3a1f14";
+            if (inEllipse(x, y, 0.448, 0.63, 0.02, 0.05)) base = "#dfa06b";
+            if (inEllipse(x, y, 0.592, 0.63, 0.02, 0.05)) base = "#dfa06b";
+            return base;
+          }
+        },
+        {
+          id: "sunflower", title: "向日葵", artist: "仿 · 文森特·梵高",
+          features: [],
+          colorAt: function (x, y) {
+            var base = y < 0.60 ? mixHex("#e2ac40", "#c9902c", y / 0.6) : "#96621f";
+            if (y >= 0.60 && y < 0.645) base = "#b57e2e";
+            var flowers = [[0.30,0.30,0.105],[0.50,0.185,0.12],[0.69,0.31,0.10],[0.40,0.44,0.085],[0.61,0.46,0.08],[0.52,0.335,0.068]];
+            var i, f;
+            for (i = 0; i < flowers.length; i++) {
+              f = flowers[i];
+              if (distSeg(x, y, 0.5, 0.63, f[0], f[1]) < 0.009) base = "#4f7031";
+            }
+            if (inEllipse(x, y, 0.30, 0.52, 0.055, 0.035)) base = "#557c33";
+            if (inEllipse(x, y, 0.68, 0.55, 0.05, 0.03)) base = "#4c7030";
+            var vx = 0.5, halfTop = 0.105, halfBot = 0.065;
+            if (y > 0.615 && y < 0.925) {
+              var hw = lerp(halfTop, halfBot, (y - 0.615) / 0.31);
+              if (Math.abs(x - vx) < hw) {
+                base = "#7c4a1e";
+                if (y > 0.70 && y < 0.745) base = "#a8742c";
+                if (x < vx - hw * 0.45) base = "#96622a";
+              }
+            }
+            for (i = 0; i < flowers.length; i++) {
+              f = flowers[i];
+              var d = distPt(x, y, f[0], f[1]);
+              if (d < f[2]) {
+                if (d < f[2] * 0.52) {
+                  base = hash2(Math.floor(x * 90), Math.floor(y * 90)) > 0.5 ? "#6e4416" : "#8a5a1d";
+                } else {
+                  var a = Math.atan2(y - f[1], (x - f[0]) * 0.75);
+                  var sector = Math.abs(Math.floor((a + Math.PI) / (Math.PI / 7))) % 3;
+                  base = ["#f4b41a", "#f7c948", "#e8890c"][sector];
+                  if (d > f[2] * 0.9) base = "#e07f1f";
+                }
+              }
+            }
+            return base;
+          }
+        },
+        {
+          id: "lilies", title: "睡莲", artist: "仿 · 克劳德·莫奈",
+          features: [
+            { x: 0.30, y: 0.255, r: 0.020, c: "#e58bb1" },
+            { x: 0.625, y: 0.635, r: 0.020, c: "#f0e7d3" },
+            { x: 0.555, y: 0.795, r: 0.017, c: "#e58bb1" }
+          ],
+          colorAt: function (x, y) {
+            var b = y + 0.022 * Math.sin(x * 7 + 1);
+            var pal = ["#2f5d4f", "#3d7a63", "#57855f", "#2c4f63", "#477a72", "#3a6b58"];
+            var base = pal[Math.abs(Math.floor(b * 7)) % pal.length];
+            if (hash2(Math.floor(x * 22), Math.floor(y * 30)) > 0.86) base = "#9fbf8f";
+            var pads = [[0.22,0.30,0.105,0.046],[0.55,0.22,0.082,0.037],[0.78,0.42,0.112,0.05],[0.35,0.58,0.092,0.041],[0.68,0.68,0.10,0.045],[0.15,0.78,0.08,0.036],[0.88,0.82,0.09,0.04],[0.48,0.85,0.07,0.031]];
+            var greens = ["#3e7d3a", "#549c46", "#2f6b34"];
+            for (var i = 0; i < pads.length; i++) {
+              var p = pads[i];
+              if (inEllipse(x, y, p[0], p[1], p[2], p[3])) {
+                base = greens[i % 3];
+                if (!inEllipse(x, y, p[0], p[1], p[2] * 0.78, p[3] * 0.72)) base = "#6db35e";
+              }
+            }
+            var fl = [[0.30,0.255,"#e58bb1"],[0.625,0.635,"#f0e7d3"],[0.82,0.375,"#e58bb1"],[0.20,0.735,"#f0e7d3"],[0.555,0.795,"#e58bb1"]];
+            for (var j = 0; j < fl.length; j++) {
+              var d = distPt(x, y, fl[j][0], fl[j][1]);
+              if (d < 0.036) base = fl[j][2];
+              if (d < 0.010) base = "#f2c14e";
+            }
+            return base;
+          }
+        },
+        {
+          id: "wave", title: "神奈川冲浪里", artist: "仿 · 葛饰北斋",
+          features: [
+            { x: 0.665, y: 0.30, r: 0.030, c: "#f2eee0" },
+            { x: 0.60, y: 0.205, r: 0.024, c: "#f2eee0" },
+            { x: 0.475, y: 0.15, r: 0.020, c: "#f2eee0" }
+          ],
+          colorAt: function (x, y) {
+            var base = y < 0.30 ? "#ece5d0" : mixHex("#52739f", "#24466e", clamp((y - 0.3) / 0.7, 0, 1));
+            if (y >= 0.30 && y < 0.345) base = "#d3c8ab";
+            if (y > 0.685) {
+              var fx0 = 0.66, top = 0.685, bot = 0.845;
+              var hw = ((y - top) / (bot - top)) * 0.175;
+              if (Math.abs(x - fx0) < hw) {
+                base = "#46598a";
+                if (y < 0.725 && Math.abs(x - fx0) < hw * 0.5) base = "#f2f0e6";
+              }
+            }
+            if (distPt(x, y, 0.30, 0.56) < 0.35) base = "#1b3050";
+            var best = null;
+            for (var i = 0; i < WAVE_ARC.length; i++) {
+              var p = WAVE_ARC[i], d = distPt(x, y, p.x, p.y);
+              if (d < p.r && (!best || p.t > best.t)) best = p;
+            }
+            if (best) {
+              base = best.t < 0.4 ? "#142c58" : (best.t < 0.75 ? "#2c5aa0" : "#5583c4");
+              if (best.t > 0.5 && hash2(Math.floor(x * 46), Math.floor(y * 46)) > 0.66) base = "#e6f0f7";
+            }
+            for (var j = 0; j < WAVE_ARC.length; j++) {
+              var q = WAVE_ARC[j];
+              if (q.t > 0.62 && distPt(x, y, q.x, q.y - q.r * 0.45) < q.r * 0.62) base = "#f5f1e3";
+            }
+            if (inEllipse(x, y, 0.30, 0.815, 0.095, 0.020)) base = "#1d2c47";
+            if (inEllipse(x, y, 0.72, 0.86, 0.075, 0.016)) base = "#1d2c47";
+            return base;
+          }
+        },
+        {
+          id: "kiss", title: "吻", artist: "仿 · 古斯塔夫·克里姆特",
+          features: [],
+          colorAt: function (x, y) {
+            var cell = hash2(Math.floor(x * 11), Math.floor(y * 15));
+            var base = ["#c9962e", "#d9a83c", "#bd8a24", "#e0b34a"][Math.floor(cell * 4) % 4];
+            if (distPt(x, y, (Math.floor(x * 11) + 0.5) / 11, (Math.floor(y * 15) + 0.5) / 15) < 0.016) base = "#a87c1e";
+            if (y > 0.855) {
+              base = "#5d7d2e";
+              var fh = hash2(Math.floor(x * 26), Math.floor(y * 26));
+              if (fh > 0.82) base = ["#e58bb1", "#f2ede2", "#f2c14e"][Math.floor(fh * 30) % 3];
+            }
+            if (x > 0.295 && x < 0.565 && y > 0.345 && y < 0.885) {
+              var blk = hash2(Math.floor(x * 13), Math.floor(y * 13));
+              base = ["#d9a83c", "#2b2620", "#e8e2d2", "#8a8a7a", "#c9962e"][Math.floor(blk * 5) % 5];
+            }
+            if (x > 0.515 && x < 0.745 && y > 0.365 && y < 0.885) {
+              base = "#d94f30";
+              var cd = distPt(x, y, (Math.floor(x * 14) + 0.5) / 14, (Math.floor(y * 14) + 0.5) / 14);
+              var ch2 = hash2(Math.floor(x * 14) + 40, Math.floor(y * 14));
+              if (cd < 0.02 && ch2 > 0.45) base = ch2 > 0.75 ? "#f2c14e" : "#7a9e3f";
+            }
+            if (distPt(x, y, 0.44, 0.275) < 0.078) base = "#6e4a26";
+            if (distPt(x, y, 0.578, 0.25) < 0.073) base = "#4a2f1a";
+            if (distPt(x, y, 0.578, 0.235) < 0.045 && hash2(Math.floor(x * 40), Math.floor(y * 40)) > 0.55) base = "#e58bb1";
+            if (distPt(x, y, 0.448, 0.29) < 0.070) base = "#eac49c";
+            if (distPt(x, y, 0.572, 0.272) < 0.064) base = "#e3b48f";
+            return base;
+          }
+        },
+        {
+          id: "mona", title: "蒙娜丽莎", artist: "仿 · 列奥纳多·达·芬奇",
+          features: [],
+          colorAt: function (x, y) {
+            var base = y < 0.52 ? mixHex("#7d9b8e", "#55705f", y / 0.52) : "#4c5a44";
+            if (y < 0.5 && Math.abs(x - 0.17 - 0.09 * Math.sin(y * 9)) < 0.030) base = "#b09a72";
+            if (y < 0.5 && Math.abs(x - 0.85 + 0.07 * Math.sin(y * 8 + 2)) < 0.026) base = "#a8935f";
+            if (y >= 0.515 && y < 0.56) base = "#6b5136";
+            if (y > 0.545) {
+              var hw = lerp(0.165, 0.36, (y - 0.545) / 0.455);
+              if (Math.abs(x - 0.5) < hw) {
+                base = "#4c3d27";
+                if (Math.sin(x * 44) > 0.55) base = "#3c2f1d";
+                if (y < 0.635 && Math.abs(x - 0.5) < 0.052 - (y - 0.545) * 0.2) base = "#d9ac7c";
+              }
+            }
+            var hairW = lerp(0.115, 0.235, clamp((y - 0.15) / 0.5, 0, 1));
+            if (y > 0.135 && y < 0.665 && Math.abs(x - 0.5) < hairW + 0.012 * Math.sin(y * 30)) base = "#3a2417";
+            if (inEllipse(x, y, 0.5, 0.35, 0.118, 0.158)) {
+              base = x > 0.535 ? "#c99a6d" : "#dbb088";
+            }
+            if (y > 0.135 && y < 0.205 && Math.abs(x - 0.5) < 0.125) base = "#2e1c10";
+            if (inEllipse(x, y, 0.52, 0.845, 0.092, 0.036)) base = "#d3a87e";
+            if (inEllipse(x, y, 0.435, 0.815, 0.05, 0.026)) base = "#cfa173";
+            return base;
+          }
+        },
+        {
+          id: "pearl", title: "戴珍珠耳环的少女", artist: "仿 · 约翰内斯·维米尔",
+          features: [
+            { x: 0.615, y: 0.618, r: 0.030, c: "#8f8a76" },
+            { x: 0.615, y: 0.618, r: 0.016, c: "#f7f3e6" }
+          ],
+          colorAt: function (x, y) {
+            var d = distPt(x, y, 0.42, 0.40);
+            var base = mixHex("#26262c", "#101216", clamp(d / 0.62, 0, 1));
+            if (y > 0.665) {
+              base = "#3b332a";
+              if (hash2(Math.floor(x * 30), Math.floor(y * 30)) > 0.8) base = "#57493a";
+            }
+            if (y > 0.585 && y < 0.685 && Math.abs(x - 0.47) < 0.10 - Math.abs(y - 0.635) * 0.6) base = "#e8e2d2";
+            if (x > 0.155 && x < 0.295 && y > 0.30 && y < 0.79) {
+              if (Math.abs(x - 0.225 - 0.018 * Math.sin(y * 16)) < 0.062) base = "#e0b83e";
+            }
+            if (inEllipse(x, y, 0.47, 0.295, 0.215, 0.175)) base = "#2a4486";
+            if (inEllipse(x, y, 0.40, 0.26, 0.13, 0.10)) base = "#35549e";
+            if (distPt(x, y, 0.295, 0.345) < 0.045) base = "#d9a92f";
+            if (inEllipse(x, y, 0.47, 0.445, 0.138, 0.178)) {
+              base = x < 0.415 ? "#c98f63" : "#e6b98f";
+              if (y > 0.52 && x > 0.47) base = "#d9a06e";
+            }
+            return base;
+          }
+        }
+      ];
+
+      /* ================= dom refs ================= */
+      var stageWrap = document.getElementById("stageWrap");
+      var svg = document.getElementById("stage");
+      var artGroup = document.getElementById("artGroup");
+      var fxGroup = document.getElementById("fxGroup");
+      var grain = document.getElementById("grain");
+      var frameEl = document.getElementById("frame");
+      var papersEl = document.getElementById("papers");
+      var paperBtns = Array.prototype.slice.call(document.querySelectorAll(".paper"));
+      var hintText = document.getElementById("hintText");
+      var capKicker = document.getElementById("capKicker");
+      var capTitle = document.getElementById("capTitle");
+      var capSub = document.getElementById("capSub");
+      var btnNew = document.getElementById("btnNew");
+      var btnRedo = document.getElementById("btnRedo");
+      var fragCountEl = document.getElementById("fragCount");
+      var workNoEl = document.getElementById("workNo");
+      var thumbsEl = document.getElementById("thumbs");
+      var thumbsEmpty = document.getElementById("thumbsEmpty");
+      var SVGNS = "http://www.w3.org/2000/svg";
+      var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var DUR = reduced ? 0.25 : 1;
+
+      /* torn clip-paths for the three sheets */
+      paperBtns.forEach(function (btn, i) {
+        var rng = mulberry32(1234 + i * 77);
+        var pts = [];
+        function edge(x0, y0, x1, y1, n) {
+          for (var s = 0; s < n; s++) {
+            var t = s / n;
+            var jx = (rng() * 2 - 1) * 3.2, jy = (rng() * 2 - 1) * 3.2;
+            pts.push((lerp(x0, x1, t) + jx).toFixed(1) + "% " + (lerp(y0, y1, t) + jy).toFixed(1) + "%");
+          }
+        }
+        edge(2, 1, 98, 0, 5); edge(99, 2, 98, 99, 6); edge(97, 100, 1, 98, 5); edge(0, 97, 1, 2, 6);
+        btn.style.clipPath = "polygon(" + pts.join(",") + ")";
+        btn.style.filter = "drop-shadow(0 14px 16px rgba(0,0,0,.28))";
+      });
+
+      /* ================= layout ================= */
+      var L = { W: 0, H: 0, fx: 0, fy: 0, fw: 0, fh: 0, s: 1 };
+      function layout() {
+        var r = stageWrap.getBoundingClientRect();
+        L.W = Math.max(300, r.width); L.H = Math.max(300, r.height);
+        var fh = Math.min(L.H * 0.93, L.W * 1.24);
+        var fw = fh * 0.75;
+        if (fw > L.W * 0.94) { fw = L.W * 0.94; fh = fw / 0.75; }
+        L.fw = fw; L.fh = fh; L.fx = (L.W - fw) / 2; L.fy = (L.H - fh) / 2; L.s = fw / 600;
+        frameEl.style.left = L.fx + "px"; frameEl.style.top = L.fy + "px";
+        frameEl.style.width = fw + "px"; frameEl.style.height = fh + "px";
+        svg.setAttribute("viewBox", "0 0 " + L.W + " " + L.H);
+        artGroup.setAttribute("transform", "translate(" + L.fx + " " + L.fy + ") scale(" + L.s + ")");
+        fxGroup.setAttribute("transform", "translate(" + L.fx + " " + L.fy + ") scale(" + L.s + ")");
+        grain.setAttribute("x", L.fx); grain.setAttribute("y", L.fy);
+        grain.setAttribute("width", L.fw); grain.setAttribute("height", L.fh);
+      }
+
+      /* ================= piece building ================= */
+      function tornPath(cx, cy, pts, rng) {
+        var out = [];
+        for (var i = 0; i < pts.length; i++) {
+          var a = pts[i], b = pts[(i + 1) % pts.length];
+          var steps = 3;
+          for (var s2 = 0; s2 < steps; s2++) {
+            var t = s2 / steps;
+            var px = lerp(a[0], b[0], t), py = lerp(a[1], b[1], t);
+            if (s2 > 0) {
+              var ex = b[0] - a[0], ey = b[1] - a[1], el = Math.hypot(ex, ey) || 1;
+              var n = (rng() * 2 - 1) * Math.min(5, el * 0.16);
+              px += (-ey / el) * n; py += (ex / el) * n;
+            }
+            out.push([cx + (px - cx) * 1.07, cy + (py - cy) * 1.07]);
+          }
+        }
+        return "M" + out.map(function (p) { return p[0].toFixed(1) + " " + p[1].toFixed(1); }).join("L") + "Z";
+      }
+      function discPath(cx, cy, r, rng) {
+        var pts = [];
+        var n = 9;
+        for (var i = 0; i < n; i++) {
+          var a = (i / n) * Math.PI * 2;
+          var rr = r * (0.78 + rng() * 0.4);
+          pts.push([cx + Math.cos(a) * rr / 0.75 * 0.75, cy + Math.sin(a) * rr]);
+        }
+        // keep ellipse-ish in local units: x radius scaled by 1/0.75 compensation not needed visually
+        return "M" + pts.map(function (p) { return p[0].toFixed(1) + " " + p[1].toFixed(1); }).join("L") + "Z";
+      }
+
+      function buildPieces(art, seed) {
+        var rng = mulberry32(seed);
+        var cols = 10, rows = 13, i, j;
+        var xs = [0], ys = [0];
+        for (i = 1; i < cols; i++) xs.push(i / cols + (rng() * 2 - 1) * 0.022);
+        xs.push(1);
+        for (j = 1; j < rows; j++) ys.push(j / rows + (rng() * 2 - 1) * 0.018);
+        ys.push(1);
+        var cornerJitter = {};
+        function corner(ci, cj) {
+          var k = ci + "," + cj;
+          if (!cornerJitter[k]) {
+            var ix = (ci === 0 || ci === cols) ? 0 : (rng() * 2 - 1) * 0.009;
+            var iy = (cj === 0 || cj === rows) ? 0 : (rng() * 2 - 1) * 0.008;
+            cornerJitter[k] = [xs[ci] + ix, ys[cj] + iy];
+          }
+          return cornerJitter[k];
+        }
+        var pieces = [];
+        for (j = 0; j < rows; j++) {
+          for (i = 0; i < cols; i++) {
+            var c00 = corner(i, j), c10 = corner(i + 1, j), c11 = corner(i + 1, j + 1), c01 = corner(i, j + 1);
+            var cx = (c00[0] + c11[0]) / 2, cy = (c00[1] + c11[1]) / 2;
+            var pts = [c00, c10, c11, c01].map(function (c) { return [c[0] * 600, c[1] * 800]; });
+            var fill = jitterColor(art.colorAt(cx, cy), rng, 0.028, 0.05);
+            pieces.push({
+              d: tornPath(cx * 600, cy * 800, pts, rng),
+              fill: fill, cx: cx * 600, cy: cy * 800, feature: false
+            });
+          }
+        }
+        art.features.forEach(function (f) {
+          pieces.push({
+            d: discPath(f.x * 600, f.y * 800, f.r * 800, rng),
+            fill: jitterColor(f.c, rng, 0.015, 0.03),
+            cx: f.x * 600, cy: f.y * 800, feature: true
+          });
+        });
+        /* shuffle, then split into 3 paper-groups */
+        for (i = pieces.length - 1; i > 0; i--) {
+          var k = Math.floor(rng() * (i + 1));
+          var tmp = pieces[i]; pieces[i] = pieces[k]; pieces[k] = tmp;
+        }
+        var per = Math.ceil(pieces.length / 3);
+        pieces.forEach(function (p, idx) { p.group = Math.min(2, Math.floor(idx / per)); });
+        return pieces;
+      }
+
+      /* ================= tween engine ================= */
+      var tweens = [];
+      var rafId = null;
+      function applyT(p) {
+        p.el.style.transform = "translate(" + p.cur.dx.toFixed(1) + "px," + p.cur.dy.toFixed(1) + "px) rotate(" + p.cur.rot.toFixed(2) + "deg) scale(" + p.cur.sc.toFixed(3) + ")";
+        p.el.style.opacity = p.cur.op.toFixed(3);
+      }
+      function tween(p, to, dur, delay, ease, onDone) {
+        tweens.push({
+          p: p, from: { dx: p.cur.dx, dy: p.cur.dy, rot: p.cur.rot, sc: p.cur.sc, op: p.cur.op },
+          to: to, start: performance.now() + delay, dur: Math.max(1, dur), ease: ease || easeOutCubic, onDone: onDone
+        });
+        if (!rafId) rafId = requestAnimationFrame(tick);
+      }
+      function tick(now) {
+        rafId = null;
+        for (var i = tweens.length - 1; i >= 0; i--) {
+          var tw = tweens[i];
+          if (now < tw.start) continue;
+          var t = clamp((now - tw.start) / tw.dur, 0, 1);
+          var e = tw.ease(t);
+          ["dx", "dy", "rot", "sc", "op"].forEach(function (k) {
+            if (tw.to[k] !== undefined) tw.p.cur[k] = lerp(tw.from[k], tw.to[k], e);
+          });
+          applyT(tw.p);
+          if (t >= 1) { tweens.splice(i, 1); if (tw.onDone) tw.onDone(); }
+        }
+        if (tweens.length) rafId = requestAnimationFrame(tick);
+      }
+
+      /* ================= state ================= */
+      var state = "intro"; // intro | tearing | assembling | done | busy
+      var current = null;  // { art, seed, pieces:[{el,pathEl,cur,...}] }
+      var tornCount = 0;
+      var workCount = 0;
+      var lastArtId = null;
+
+      function scatterTarget(p) {
+        var mx = (L.W - L.fw) / 2 / L.s + 130;
+        var my = (L.H - L.fh) / 2 / L.s + 90;
+        var sx = -mx + Math.random() * (600 + mx * 2);
+        var sy = -my + Math.random() * (800 + my * 2);
+        return {
+          dx: sx - p.cx + (Math.random() * 60 - 30),
+          dy: sy - p.cy + (Math.random() * 60 - 30),
+          rot: Math.random() * 320 - 160,
+          sc: 0.72 + Math.random() * 0.55,
+          op: 1
+        };
+      }
+      function setFloat(p) {
+        var f = p.el.firstChild;
+        f.style.setProperty("--fx", (Math.random() * 12 - 6).toFixed(1) + "px");
+        f.style.setProperty("--fy", (Math.random() * 14 - 7).toFixed(1) + "px");
+        f.style.setProperty("--fr", (Math.random() * 5 - 2.5).toFixed(2) + "deg");
+        f.style.setProperty("--fd", (3.2 + Math.random() * 3).toFixed(2) + "s");
+        f.style.setProperty("--fdel", (-Math.random() * 3).toFixed(2) + "s");
+      }
+      function makePieceEls(pieces) {
+        pieces.forEach(function (p) {
+          var g = document.createElementNS(SVGNS, "g");
+          g.setAttribute("class", "piece");
+          g.style.transformBox = "fill-box";
+          g.style.transformOrigin = "center";
+          var inner = document.createElementNS(SVGNS, "g");
+          inner.setAttribute("class", "float");
+          var path = document.createElementNS(SVGNS, "path");
+          path.setAttribute("d", p.d);
+          path.setAttribute("fill", p.fill);
+          inner.appendChild(path);
+          g.appendChild(inner);
+          artGroup.appendChild(g);
+          p.el = g;
+          p.cur = { dx: 300 - p.cx, dy: 400 - p.cy, rot: 0, sc: 0.3, op: 0 };
+          applyT(p);
+          setFloat(p);
+        });
+      }
+      function pickArtwork() {
+        var pool = ARTWORKS.filter(function (a) { return a.id !== lastArtId; });
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+      function newArtworkInstance(art, seed) {
+        var pieces = buildPieces(art, seed);
+        return { art: art, seed: seed, pieces: pieces };
+      }
+      function burstFX(colors) {
+        for (var i = 0; i < 16; i++) {
+          var s = document.createElementNS(SVGNS, "path");
+          var r = 4 + Math.random() * 11;
+          var d = "M" + (-r) + " " + (-r * 0.6) + "L" + r + " " + (-r * 0.3) + "L" + (r * 0.4) + " " + r + "L" + (-r * 0.7) + " " + (r * 0.7) + "Z";
+          s.setAttribute("d", d);
+          s.setAttribute("fill", colors[Math.floor(Math.random() * colors.length)]);
+          s.setAttribute("transform", "translate(" + (300 + (Math.random() * 90 - 45)) + " " + (400 + (Math.random() * 90 - 45)) + ")");
+          s.style.transformBox = "fill-box";
+          s.style.transformOrigin = "center";
+          fxGroup.appendChild(s);
+          var dx = (Math.random() * 2 - 1) * 300, dy = (Math.random() * 2 - 1) * 330 - 40;
+          var anim = s.animate([
+            { transform: "translate(0px,0px) rotate(0deg)", opacity: 1 },
+            { transform: "translate(" + dx + "px," + dy + "px) rotate(" + (Math.random() * 420 - 210) + "deg)", opacity: 0 }
+          ], { duration: (650 + Math.random() * 450) * DUR, easing: "cubic-bezier(.17,.67,.35,1)" });
+          (function (el) { anim.onfinish = function () { el.remove(); }; })(s);
+        }
+      }
+
+      function tearPaper(idx, btn) {
+        if (state !== "intro" && state !== "tearing") return;
+        if (btn.classList.contains("torn")) return;
+        state = "tearing";
+        btn.classList.add("torn");
+        tornCount++;
+        if (!current.built) { makePieceEls(current.pieces); current.built = true; }
+        var groupPieces = current.pieces.filter(function (p) { return p.group === idx; });
+        var palette = groupPieces.map(function (p) { return p.fill; });
+        burstFX(palette.concat(["#131313", "#8f8f8c", "#fbfbf8"]));
+        groupPieces.forEach(function (p, i) {
+          var to = scatterTarget(p);
+          tween(p, to, (750 + Math.random() * 350) * DUR, i * 10 * DUR, easeOutCubic);
+        });
+        svg.classList.add("is-scattered");
+        if (tornCount < 3) {
+          hintText.innerHTML = "碎片飞出来了 —— 还剩 <span class='pulse'>" + (3 - tornCount) + " 张纸</span>，继续撕。";
+          capSub.textContent = "已经撕开 " + tornCount + " 张，碎片 " + groupPieces.length + " 片在空中飘着。";
+        } else {
+          hintText.textContent = "三张纸都撕完了。看，碎片要聚起来了……";
+          capKicker.textContent = "Gathering";
+          capTitle.innerHTML = "碎片汇聚中<span class='artist'>……</span>";
+          setTimeout(function () { papersEl.classList.add("gone"); }, 500);
+          setTimeout(converge, 800 * DUR);
+        }
+      }
+
+      function converge(onComplete) {
+        if (!current) return;
+        state = "assembling";
+        svg.classList.remove("is-scattered");
+        var ordered = current.pieces.slice().sort(function (a, b) { return (a.cy + a.cx * 0.4) - (b.cy + b.cx * 0.4); });
+        var done = 0;
+        ordered.forEach(function (p, i) {
+          tween(p, { dx: 0, dy: 0, rot: 0, sc: 1, op: 1 }, (950 + Math.random() * 300) * DUR, i * 11 * DUR, easeOutBack, function () {
+            done++;
+            if (done === ordered.length) finishAssembly(onComplete);
+          });
+        });
+      }
+      function finishAssembly(onComplete) {
+        state = "done";
+        var art = current.art;
+        if (current.no == null) {
+          workCount++;
+          current.no = workCount;
+          addThumb(current);
+        }
+        workNoEl.textContent = "第 " + current.no + " 幅";
+        capKicker.textContent = "No." + current.no + " · Collage of a Masterpiece";
+        capTitle.innerHTML = "《" + art.title + "》<span class='artist'>" + art.artist + "</span>";
+        capSub.textContent = current.pieces.length + " 片碎纸 · 一片一片手工拼贴";
+        hintText.textContent = "拼好了。点「再撕一幅」换一幅名画，或把这幅打散重拼一次 —— 每次拼法都不一样。";
+        btnNew.disabled = false;
+        btnRedo.disabled = false;
+        if (onComplete) onComplete();
+      }
+      function addThumb(inst) {
+        if (thumbsEmpty) { thumbsEmpty.remove(); thumbsEmpty = null; }
+        var btn = document.createElement("button");
+        btn.className = "thumb";
+        btn.setAttribute("aria-label", "重新拼《" + inst.art.title + "》");
+        var paths = inst.pieces.map(function (p) {
+          return "<path d=\"" + p.d + "\" fill=\"" + p.fill + "\"/>";
+        }).join("");
+        btn.innerHTML = "<svg viewBox='0 0 600 800' aria-hidden='true'><rect width='600' height='800' fill='#101013'/>" + paths + "</svg><span class='cap'>《" + inst.art.title + "》</span>";
+        btn.addEventListener("click", function () { loadArtwork(inst.art, inst.seed, inst.no); });
+        thumbsEl.appendChild(btn);
+      }
+      function scatterAll(cb) {
+        state = "busy";
+        svg.classList.add("is-scattered");
+        var done = 0;
+        current.pieces.forEach(function (p, i) {
+          setFloat(p);
+          tween(p, scatterTarget(p), (620 + Math.random() * 260) * DUR, i * 5 * DUR, easeInOutCubic, function () {
+            done++;
+            if (done === current.pieces.length && cb) cb();
+          });
+        });
+      }
+      function loadArtwork(art, seed, keepNo) {
+        if (state !== "done") return;
+        btnNew.disabled = true; btnRedo.disabled = true;
+        hintText.textContent = "打散了 —— 碎片正在重新排队……";
+        scatterAll(function () {
+          setTimeout(function () {
+            artGroup.innerHTML = "";
+            tweens.length = 0;
+            current = newArtworkInstance(art, seed !== undefined ? seed : (Date.now() % 90000) + workCount * 131);
+            current.no = (keepNo != null ? keepNo : null);
+            current.built = true;
+            makePieceEls(current.pieces);
+            current.pieces.forEach(function (p) {
+              p.cur = scatterTarget(p); p.cur.op = 1; applyT(p);
+            });
+            fragCountEl.textContent = current.pieces.length + " 片";
+            capKicker.textContent = "Gathering";
+            capTitle.innerHTML = "碎片汇聚中<span class='artist'>……</span>";
+            setTimeout(function () { converge(); }, 320 * DUR);
+          }, 260 * DUR);
+        });
+      }
+
+      paperBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () { tearPaper(+btn.getAttribute("data-paper"), btn); });
+      });
+      btnNew.addEventListener("click", function () {
+        if (state !== "done") return;
+        var art = pickArtwork();
+        lastArtId = art.id;
+        loadArtwork(art);
+      });
+      btnRedo.addEventListener("click", function () {
+        if (state !== "done" || !current) return;
+        btnNew.disabled = true; btnRedo.disabled = true;
+        hintText.textContent = "同一幅画，换一种拼法。";
+        scatterAll(function () { setTimeout(function () { converge(); }, 300 * DUR); });
+      });
+
+      /* boot */
+      layout();
+      var bootArt = pickArtwork();
+      lastArtId = bootArt.id;
+      current = newArtworkInstance(bootArt, (Date.now() % 90000) + 1237);
+      fragCountEl.textContent = current.pieces.length + " 片";
+
+      var resizeTimer = null;
+      window.addEventListener("resize", function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(layout, 120);
+      });
+      window.addEventListener("load", layout);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+      setTimeout(layout, 350);
+      if (window.ResizeObserver) {
+        var lastW = 0, lastH = 0;
+        new ResizeObserver(function () {
+          var r = stageWrap.getBoundingClientRect();
+          if (Math.abs(r.width - lastW) > 1 || Math.abs(r.height - lastH) > 1) {
+            lastW = r.width; lastH = r.height;
+            layout();
+          }
+        }).observe(stageWrap);
+      }
+    })();
+    </script>
+  </body>
+</html>
