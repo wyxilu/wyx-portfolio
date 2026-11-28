@@ -2,6 +2,7 @@ import {music} from './music.js';
 import {categories, projects} from './projects.js';
 import {showPortfolioContents} from './portfolio.js';
 
+const verticalGallery = matchMedia('(hover: none) and (pointer: coarse) and (max-width: 950px)');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 function animate(element, frames, duration, delay = 0, fill = 'backwards') {
@@ -52,6 +53,7 @@ class HorizontalProjectGallery {
     this.title = select('.film-title');
     this.closeButton = select('.film-close');
     this.viewport = select('.film-window');
+    this.labelViewport();
     this.track = select('.film-track');
     this.intro = select('.film-intro');
     this.progress = select('.film-progress');
@@ -91,7 +93,7 @@ class HorizontalProjectGallery {
       const dot = document.createElement('button');
       dot.type = 'button';
       dot.setAttribute('aria-label', `浏览作品 ${index + 1}`);
-      dot.addEventListener('click', () => this.goTo(this.center(index) - this.viewport.clientWidth / 2));
+      dot.addEventListener('click', () => this.goTo(this.center(index) - this.viewportExtent() / 2));
       this.progress.append(dot);
       return dot;
     });
@@ -110,6 +112,7 @@ class HorizontalProjectGallery {
     this.closeButton.addEventListener('click', () => this.close());
     this.resizeObserver = new ResizeObserver(() => {
       if (!this.dialog.open) return;
+      this.labelViewport();
       this.target = this.clamp(this.target);
       this.update();
     });
@@ -196,24 +199,33 @@ class HorizontalProjectGallery {
     this.active = -1;
     this.dialog.showModal();
     music.setGallery(true);
-    this.viewport.scrollLeft = this.target = 0;
+    this.viewport.scrollLeft = this.viewport.scrollTop = this.target = 0;
     this.preload(0, 4);
     this.update();
     const reveal = [
       animate(this.dialog, [{opacity:0},{opacity:1}], 300, 150),
-      animate(this.viewport, [{opacity:0,transform:'translateX(80px)'},{opacity:1,transform:'none'}], 450, 410),
+      animate(this.viewport, [{opacity:0,transform:verticalGallery.matches ? 'translateY(24px)' : 'translateX(80px)'},{opacity:1,transform:'none'}], 450, 410),
       animate(this.title, [{opacity:0},{opacity:1}], 300, 410),
       animate(this.progress, [{opacity:0},{opacity:1}], 260, 615)
     ];
     await Promise.all(reveal);
   }
 
-  max() { return this.viewport.scrollWidth - this.viewport.clientWidth; }
+  labelViewport() {
+    this.viewport.setAttribute('aria-label',verticalGallery.matches ? '纵向作品画廊' : '横向作品画廊');
+  }
+
+  viewportExtent() { return verticalGallery.matches ? this.viewport.clientHeight : this.viewport.clientWidth; }
+  position() { return verticalGallery.matches ? this.viewport.scrollTop : this.viewport.scrollLeft; }
+  max() { return (verticalGallery.matches ? this.viewport.scrollHeight : this.viewport.scrollWidth) - this.viewportExtent(); }
   clamp(x) { return Math.max(0, Math.min(this.max(), x)); }
-  center(i) { return this.images[i].offsetLeft + this.images[i].offsetWidth / 2; }
+  center(i) {
+    const image = this.images[i];
+    return verticalGallery.matches ? image.offsetTop + image.offsetHeight / 2 : image.offsetLeft + image.offsetWidth / 2;
+  }
 
   update() {
-    const focus = this.viewport.scrollLeft + this.viewport.clientWidth / 2;
+    const focus = this.position() + this.viewportExtent() / 2;
     const closest = this.images.reduce((best, image, i) =>
       Math.abs(this.center(i) - focus) < Math.abs(this.center(best) - focus) ? i : best, 0);
     this.preload(closest - 1, closest + 3);
@@ -231,7 +243,7 @@ class HorizontalProjectGallery {
   }
 
   wheel(event) {
-    if (event.ctrlKey || this.closing) return;
+    if (verticalGallery.matches || event.ctrlKey || this.closing) return;
     const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
     if (!horizontal && this.intro.contains(event.target)) {
       const remaining = this.intro.scrollHeight - this.intro.clientHeight - this.intro.scrollTop;
@@ -266,8 +278,12 @@ class HorizontalProjectGallery {
   goTo(x) {
     if (this.closing) return;
     this.stop();
-    const from = this.viewport.scrollLeft;
     this.target = this.clamp(x);
+    if (verticalGallery.matches) {
+      this.viewport.scrollTo({top:this.target,behavior:reducedMotion.matches ? 'instant' : 'smooth'});
+      return;
+    }
+    const from = this.viewport.scrollLeft;
     if (reducedMotion.matches) {
       this.viewport.scrollLeft = this.target;
       return;
@@ -287,12 +303,13 @@ class HorizontalProjectGallery {
   }
 
   step(direction) {
-    this.goTo(this.viewport.scrollLeft + direction * this.viewport.clientWidth * .75);
+    this.goTo(this.position() + direction * this.viewportExtent() * .75);
   }
 
   zone(event) {
     if (event.target.closest('.film-title, .film-progress, .film-close, .film-ending button, .film-video, .film-intro')) return 'control';
     if (!this.viewport.contains(event.target)) return 'close';
+    if (verticalGallery.matches) return 'control';
     return event.clientX < this.viewport.clientWidth / 2 ? 'previous' : 'next';
   }
 
@@ -328,9 +345,10 @@ class HorizontalProjectGallery {
       return;
     }
     if (event.target.closest('.film-video')) return;
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    const [previous,next] = verticalGallery.matches ? ['ArrowUp','ArrowDown'] : ['ArrowLeft','ArrowRight'];
+    if (event.key !== previous && event.key !== next) return;
     event.preventDefault();
-    this.step(event.key === 'ArrowLeft' ? -1 : 1);
+    this.step(event.key === previous ? -1 : 1);
   }
 
   async close() {
