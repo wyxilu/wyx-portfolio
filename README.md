@@ -33,3 +33,29 @@ Then build the CloudBase static files with
 and deploy that directory on the existing frontend origin. The default export
 continues to use the currently configured direct API. Admin actions stay on the
 original authenticated host.
+
+### CloudBase standalone guestbook
+
+Use this when the CloudBase runtime cannot reach the original guestbook API.
+Deploy from the repository root with `Dockerfile.cloudbase`, service port
+`8080` and a single instance. The container serves the portfolio and its
+write/read API under one hostname.
+
+- Mount a persistent filesystem at `/data` that supports SQLite file locking.
+  Use a filesystem volume, as opposed to an object storage mount. Keep only
+  one instance writing to this database, including during rollouts.
+- Set `GUESTBOOK_FRONTEND_ORIGIN` to the exact final HTTPS website origin and
+  `GUESTBOOK_ADMIN_PASSWORD` to a unique password of at least 16 characters.
+  Set it in CloudBase, outside the repository. The admin login username is
+  `owner`.
+- Run `node cloudbase/native/export-public.mjs > guestbook-seed.json` from a
+  network that can reach the old API. Paste the seed entry into CloudBase's
+  JSON environment settings alongside the two entries above. The export
+  includes published notes only. Keep it outside Git. Reusing the same seed
+  is safe across restarts. Remove the seed environment setting after the
+  import is verified.
+- Test HTTPS `/healthz`, `/api/notes`, a new visitor note and owner deletion
+  before switching the public website. Feed both forms into one datastore by
+  pointing traffic to the new site at cutover. The old database is retained
+  separately. The existing static hostname needs a domain mapping or a switch
+  to the cloud service hostname to serve the new application.

@@ -1,0 +1,14 @@
+FROM node:24-alpine
+WORKDIR /app
+COPY cloudbase/native/package*.json ./
+RUN npm ci --omit=dev --ignore-scripts
+COPY cloudbase/native/server.mjs ./
+COPY dist ./dist
+COPY dist/server/index.js ./worker.mjs
+RUN rm -r dist/server
+COPY drizzle ./drizzle
+RUN sed -i '/<meta name="guestbook-api"/d' dist/index.html && \
+    sed -i 's|</head>|  <meta name="guestbook-native" content="true">\n</head>|;s/guestbook.js?v=5/guestbook.js?v=7/' dist/index.html
+ENV PORT=8080 GUESTBOOK_DATA_DIR=/data GUESTBOOK_WORKER_PATH=worker.mjs
+EXPOSE 8080
+CMD ["node", "server.mjs"]

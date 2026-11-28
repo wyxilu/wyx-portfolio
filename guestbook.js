@@ -1,4 +1,5 @@
 const guestbookConfig = document.querySelector('meta[name="guestbook-api"]');
+const nativeGuestbook = Boolean(document.querySelector('meta[name="guestbook-native"]'));
 const guestbookRelay = guestbookConfig?.content === 'same-origin';
 const guestbookOrigin = guestbookRelay ? location.origin : guestbookConfig?.content || location.origin;
 const guestbookManagement = guestbookRelay ? guestbookConfig.dataset.management : guestbookOrigin;
@@ -188,7 +189,12 @@ if (!guestbookDisabled && !guestbookExternal && !guestbookRelay) {
       open('write',hotspot);
       if (dialog.open) showWall();
     }
-  }).catch(()=>{});
+  }).catch(() => {
+    if (nativeGuestbook) {
+      adminLink.hidden = false;
+      adminLink.textContent = '站长登录 ↗';
+    }
+  });
 } else if (guestbookExternal || guestbookRelay) {
   adminLink.hidden = false;
   adminLink.textContent = '站长管理 ↗';
@@ -427,6 +433,8 @@ hotspot.addEventListener('click',()=>open('write',hotspot));
 adminLink.addEventListener('click',() => {
   if (guestbookExternal || guestbookRelay) {
     location.href = new URL('/?manage-notes=1',guestbookManagement);
+  } else if (nativeGuestbook && !canManage) {
+    location.href = '/api/notes/admin/login';
   } else open('admin',adminLink);
 });
 

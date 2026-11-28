@@ -1,0 +1,6 @@
+{
+  "name": "portfolio-cloudbase",
+  "private": true,
+  "type": "module",
+  "dependencies": {"express": "5.1.0"}
+}
