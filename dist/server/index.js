@@ -39,8 +39,8 @@ function isOwner(request, env) {
     request.headers.get('oai-authenticated-user-id') === env.NOTES_OWNER_ID);
 }
 
-async function allowSubmission(request, env) {
-  const actor = request.headers.get('oai-authenticated-user-id') ??
+async function allowSubmission(request, env, externalVisitor) {
+  const actor = (externalVisitor ? null : request.headers.get('oai-authenticated-user-id')) ??
     request.headers.get('cf-connecting-ip') ?? 'unknown';
   const window = Math.floor(Date.now()/600000);
   const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(`${env.NOTES_OWNER_ID ?? ''}:${window}:${actor}`));
@@ -73,10 +73,10 @@ function replay(note, message, author, color) {
   return json({note},201);
 }
 
-async function api(request, env, url) {
+async function api(request, env, url, externalVisitor) {
   const {method} = request;
   const owner = isOwner(request,env);
-  if (method !== 'GET' && (
+  if (!externalVisitor && method !== 'GET' && (
     request.headers.get('sec-fetch-site') === 'cross-site' ||
     (request.headers.has('origin') && request.headers.get('origin') !== url.origin)
   )) return json({error:'请求来源无效。'},403);
@@ -94,7 +94,7 @@ async function api(request, env, url) {
     const id = data.submissionId ?? crypto.randomUUID();
     const prior = await env.DB.prepare(`SELECT ${columns} FROM guestbook_notes WHERE id = ?`).bind(id).first();
     if (prior) return replay(prior,message,author,data.color);
-    if (!await allowSubmission(request,env)) return json({error:'留言太频繁，请稍后再试。'},429,{'Retry-After':'600'});
+    if (!await allowSubmission(request,env,externalVisitor)) return json({error:'留言太频繁，请稍后再试。'},429,{'Retry-After':'600'});
     const note = {
       id,message,author:author || '匿名访客',color:data.color,createdAt:new Date().toISOString(),
       status:env.NOTES_AUTO_PUBLISH === 'true' ? 'published' : 'pending',
@@ -131,10 +131,26 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
-    try {
-      return await api(request,env,url);
-    } catch {
-      return json({error:'留言服务暂时不可用，请稍后重试。'},503);
+    const origin = request.headers.get('origin');
+    const externalVisitor = Boolean(origin && origin !== url.origin &&
+      origin === env.NOTES_PUBLIC_ORIGIN && url.pathname === '/api/notes');
+    const cors = new Headers({Vary:'Origin'});
+    if (externalVisitor) cors.set('Access-Control-Allow-Origin',origin);
+
+    if (request.method === 'OPTIONS' && externalVisitor) {
+      cors.set('Access-Control-Allow-Methods','GET, POST');
+      cors.set('Access-Control-Allow-Headers','Content-Type');
+      return new Response(null,{status:204,headers:cors});
     }
+
+    let response;
+    try {
+      response = await api(request,env,url,externalVisitor);
+    } catch {
+      response = json({error:'留言服务暂时不可用，请稍后重试。'},503);
+    }
+    response.headers.append('Vary','Origin');
+    if (externalVisitor) response.headers.set('Access-Control-Allow-Origin',origin);
+    return response;
   }
 };
