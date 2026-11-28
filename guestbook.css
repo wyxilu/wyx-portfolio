@@ -193,3 +193,16 @@ body:has(.note-dialog[data-visible]) .mini-music { visibility:hidden; }
 @media (prefers-reduced-motion:reduce) {
   .note-dialog::backdrop,.note-editor > *,.guest-note,.note-sheet { transition:none !important; animation:none !important; }
 }
+
+.note-context-delete,
+.note-delete-detail {
+  border: 1px solid #e8c8c8;
+  border-radius: 6px;
+  padding: 8px 12px;
+  background: #fffafa;
+  color: #982e40;
+  font: inherit;
+  cursor: pointer;
+}
+.note-context-delete { position: fixed; z-index: 10; box-shadow: 0 5px 16px #2d202329; }
+.note-delete-detail { align-self: flex-start; margin-top: 12px; }
