@@ -35,25 +35,42 @@ function remember(key,value) {
   try { sessionStorage.setItem(key,JSON.stringify(value)); } catch {}
 }
 
-async function request(path, options) {
-  const url = new URL(path,guestbookOrigin);
-  const response = await fetch(url,{
-    ...options,
-    credentials:guestbookExternal ? 'omit' : 'same-origin'
-  });
-  if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('留言服务暂时不可用。');
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error ?? '留言服务暂时不可用。');
-  return data;
+async function request(path, options = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), options.method ? 20000 : 15000);
+  try {
+    const response = await fetch(new URL(path,guestbookOrigin),{
+      ...options,
+      signal:controller.signal,
+      credentials:guestbookExternal ? 'omit' : 'same-origin'
+    });
+    if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('留言服务暂时不可用。');
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error ?? '留言服务暂时不可用。');
+    return data;
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error('连接留言服务超时，请重试。');
+    if (error instanceof TypeError) throw new Error('无法连接留言服务，请检查网络后重试。');
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function send(path,method,data) {
-  return request(path,{method,headers:{'content-type':'application/json'},body:JSON.stringify(data),
-    signal:AbortSignal.timeout(12000)});
+  return request(path,{method,headers:{'content-type':'application/json'},body:JSON.stringify(data)});
+}
+
+function createSubmissionId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes,byte => byte.toString(16).padStart(2,'0')).join('');
+  return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
 }
 
 function noteContent(note,target,showStatus = true) {
-  target.dataset.color = Object.hasOwn(colors,note.color) ? note.color : 'yellow';
+  target.dataset.color = Object.prototype.hasOwnProperty.call(colors,note.color) ? note.color : 'yellow';
   const message = document.createElement('span');
   message.className = 'note-message';
   message.textContent = note.message;
@@ -141,7 +158,7 @@ async function loadNotes(append = false) {
   if (loadingNotes) return loadingNotes;
   loadingNotes = (async () => {
     try {
-      const data = await request(`/api/notes?offset=${append ? next ?? 0 : 0}`,{signal:AbortSignal.timeout(10000)});
+      const data = await request(`/api/notes?offset=${append ? next ?? 0 : 0}`);
       published = append ? [...published,...data.notes] : data.notes;
       const visible = new Set(published.map(note=>note.id));
       pending = pending.filter(note=>!visible.has(note.id));
@@ -161,7 +178,7 @@ async function loadNotes(append = false) {
 }
 more.addEventListener('click',() => loadNotes(more.textContent !== '重试读取'));
 if (!guestbookDisabled && !guestbookExternal) {
-  request('/api/notes/admin',{signal:AbortSignal.timeout(10000)}).then(() => {
+  request('/api/notes/admin').then(() => {
     canManage = true;
     adminLink.hidden = false;
     render();
@@ -225,7 +242,7 @@ let composing = false;
 const savedDraft = restore(draftKey,{});
 editorMessage.value = savedDraft.message ?? '';
 editorAuthor.value = savedDraft.author ?? '';
-form.elements.color.value = Object.hasOwn(colors,savedDraft.color) ? savedDraft.color : 'yellow';
+form.elements.color.value = Object.prototype.hasOwnProperty.call(colors,savedDraft.color) ? savedDraft.color : 'yellow';
 
 function updateDraft() {
   if (composing) return;
@@ -454,7 +471,7 @@ form.addEventListener('submit',async (event)=>{
   try {
     const payload = {message:editorMessage.value,author:editorAuthor.value,color:form.elements.color.value};
     const signature = JSON.stringify(payload);
-    if (submission?.signature !== signature) submission = {signature,id:crypto.randomUUID()};
+    if (submission?.signature !== signature) submission = {signature,id:createSubmissionId()};
     const {note} = await send('/api/notes','POST',{...payload,submissionId:submission.id});
     submission = null;
     form.reset();
@@ -479,7 +496,7 @@ const adminMore = admin.querySelector('.note-admin-more');
 async function loadAdmin(append = false) {
   const list = admin.querySelector('ul');
   try {
-    const data = await request(`/api/notes/admin?offset=${append ? adminNext ?? 0 : 0}`,{signal:AbortSignal.timeout(10000)});
+    const data = await request(`/api/notes/admin?offset=${append ? adminNext ?? 0 : 0}`);
     if (!append) list.replaceChildren();
     adminNext = data.next;
     adminMore.hidden = adminNext === null;
