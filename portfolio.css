@@ -214,3 +214,12 @@
 [data-mode="moving"] :is(.puzzle-pieces,.puzzle-assembled) { transition: none; }
 
 [data-mode="puzzle"] .contact-group img { opacity: 1; }
+
+
+@media (hover: none) and (pointer: coarse) {
+  .puzzle-entry span {
+    opacity: 1;
+    transform: none;
+    text-shadow: 0 1px 4px #241f29;
+  }
+}

@@ -6,7 +6,7 @@ const preview = document.querySelector('#preview');
 const home = document.querySelector('#home');
 const work = document.querySelector('#work');
 const workCover = document.querySelector('#work-cover');
-const reader = work.querySelector('iframe');
+const touchInput = matchMedia('(hover: none) and (pointer: coarse)');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 // Inside the display bezel, clockwise from the upper-left corner of the image.
@@ -52,9 +52,11 @@ function project(quad) {
 function measure() {
   const width = home.clientWidth;
   const height = home.clientHeight;
-  const scale = parseFloat(getComputedStyle(scene).width) / scene.naturalWidth;
-  const left = (width - scene.naturalWidth * scale) / 2;
-  const top = (height - scene.naturalHeight * scale) / 2;
+  const sceneWidth = Number(scene.getAttribute('width'));
+  const sceneHeight = Number(scene.getAttribute('height'));
+  const scale = scene.clientWidth / sceneWidth;
+  const left = (width - sceneWidth * scale) / 2;
+  const top = (height - sceneHeight * scale) / 2;
   origin = screenPixels.map(([x, y]) => [left + x * scale, top + y * scale]);
   screen.style.clipPath = `polygon(${origin.map(([x, y]) => `${x}px ${y}px`).join(',')})`;
 
@@ -209,7 +211,6 @@ function showWork() {
   home.hidden = true;
   preview.hidden = true;
   cover.style.opacity = 0;
-  if (!reader.hasAttribute('src')) reader.src = reader.dataset.src;
   work.querySelector('.back').focus({preventScroll: true});
 }
 
@@ -250,10 +251,8 @@ function showHome() {
   work.style.visibility = '';
   screen.setAttribute('aria-expanded', 'false');
   window.scrollTo(0, 0);
-  if (artworkReady) {
-    measure();
-    screen.focus({preventScroll: true});
-  }
+  measure();
+  screen.focus({preventScroll: true});
 }
 
 screen.addEventListener('pointerenter', (event) => {
@@ -266,6 +265,16 @@ screen.addEventListener('pointerenter', (event) => {
 });
 screen.addEventListener('pointerleave', () => clearTimeout(enterTimer));
 screen.addEventListener('click', (event) => {
+  if (event.pointerType === 'touch' || touchInput.matches) {
+    if (home.hidden || home.matches('[data-lab], [data-note], [data-about], [data-music-panel]')) return;
+    cancelAnimationFrame(frame);
+    clearTimeout(enterTimer);
+    clearTimeout(leaveTimer);
+    screen.setAttribute('aria-expanded', 'false');
+    history.pushState(null, '', '#work');
+    showWork();
+    return;
+  }
   if (state === 'open') {
     enterWork(event);
   } else {
@@ -313,9 +322,10 @@ work.querySelector('.back').addEventListener('click', (event) => {
   history.pushState(null, '', location.pathname + location.search);
   showHome();
 });
-window.addEventListener('resize', () => { if (artworkReady && !home.hidden) measure(); });
+window.addEventListener('resize', () => { if (!home.hidden) measure(); });
 
 if (isWorkRoute()) showWork();
+else measure();
 const sceneReady = scene.decode().then(() => { home.dataset.sceneReady = ''; });
 Promise.all([sceneReady, cover.decode()]).then(() => {
   artworkReady = true;
