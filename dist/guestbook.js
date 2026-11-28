@@ -1,5 +1,7 @@
 const guestbookConfig = document.querySelector('meta[name="guestbook-api"]');
-const guestbookOrigin = guestbookConfig?.content || location.origin;
+const guestbookRelay = guestbookConfig?.content === 'same-origin';
+const guestbookOrigin = guestbookRelay ? location.origin : guestbookConfig?.content || location.origin;
+const guestbookManagement = guestbookRelay ? guestbookConfig.dataset.management : guestbookOrigin;
 const guestbookDisabled = guestbookConfig?.content === '';
 const guestbookExternal = guestbookOrigin !== location.origin;
 const guestbookUnavailable = '公开版尚未接入共享留言服务。';
@@ -177,7 +179,7 @@ async function loadNotes(append = false) {
   return loadingNotes;
 }
 more.addEventListener('click',() => loadNotes(more.textContent !== '重试读取'));
-if (!guestbookDisabled && !guestbookExternal) {
+if (!guestbookDisabled && !guestbookExternal && !guestbookRelay) {
   request('/api/notes/admin').then(() => {
     canManage = true;
     adminLink.hidden = false;
@@ -187,7 +189,7 @@ if (!guestbookDisabled && !guestbookExternal) {
       if (dialog.open) showWall();
     }
   }).catch(()=>{});
-} else if (guestbookExternal) {
+} else if (guestbookExternal || guestbookRelay) {
   adminLink.hidden = false;
   adminLink.textContent = '站长管理 ↗';
 }
@@ -423,8 +425,8 @@ form.querySelector('.note-wall-link').addEventListener('click',() => {
 });
 hotspot.addEventListener('click',()=>open('write',hotspot));
 adminLink.addEventListener('click',() => {
-  if (guestbookExternal) {
-    location.href = new URL('/?manage-notes=1',guestbookOrigin);
+  if (guestbookExternal || guestbookRelay) {
+    location.href = new URL('/?manage-notes=1',guestbookManagement);
   } else open('admin',adminLink);
 });
 

@@ -16,3 +16,20 @@ The checked-in Pages and CloudBase builds point to the existing shared API.
 Set the backend allowlist to the exact frontend HTTPS origins, separated by
 commas, when adding a new deployment domain. Keep moderation on the authenticated Worker host. The Pages frontend
 only calls the visitor read and submit endpoints.
+
+### CloudBase same-origin guestbook
+
+If phones can open the frontend but cannot connect directly to the shared
+guestbook host, deploy `cloudbase/guestbook` as a CloudBase Cloud Run service.
+Its container listens on port 8080 and provides a health check at `/healthz`.
+Route `/api/notes` on the existing frontend origin to that service, preserving
+the URL path and query. The relay accepts visitor GET and POST requests and
+shares the existing database through the upstream API.
+
+Before switching the frontend, verify that the CloudBase runtime can reach
+the upstream and that the existing frontend URL plus `/api/notes` returns JSON.
+Then build the CloudBase static files with
+`GUESTBOOK_API_ORIGIN=same-origin bash scripts/package-github-pages.sh /absolute/path/to/staging`
+and deploy that directory on the existing frontend origin. The default export
+continues to use the currently configured direct API. Admin actions stay on the
+original authenticated host.
