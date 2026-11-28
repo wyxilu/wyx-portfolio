@@ -52,14 +52,21 @@ createServer(async (request, response) => {
       redirect:'error',
       signal:AbortSignal.timeout(12000)
     });
-    if (!result.headers.get('content-type')?.includes('application/json')) {
+    const contentType = result.headers.get('content-type');
+    if (!contentType?.includes('application/json')) {
+      console.warn('Guestbook upstream returned a non-JSON response', {
+        host: target.hostname, status: result.status, contentType
+      });
       return error(response,502,'共享留言服务暂时无法访问。');
     }
     const retry = result.headers.get('retry-after');
     const payload = await result.text();
     response.writeHead(result.status,retry ? {...headers,'Retry-After':retry} : headers);
     response.end(payload);
-  } catch {
+  } catch (failure) {
+    console.warn('Guestbook upstream request failed', {
+      host: upstream.hostname, error: failure.name, code: failure.cause?.code
+    });
     if (response.headersSent) response.end();
     else error(response,503,'共享留言服务暂时无法连接，请稍后重试。');
   }
