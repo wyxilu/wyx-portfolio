@@ -88,6 +88,8 @@ function transform(piece, position, extra = 1) {
 
 function picture(id, alt = '') {
   const image = new Image();
+  image.loading = 'lazy';
+  image.decoding = 'async';
   image.src = asset(id);
   image.alt = alt;
   return image;
@@ -275,8 +277,6 @@ for (const contact of contacts) {
     if (contact.id === 'email') window.location.href = `mailto:${contact.value}`;
     else copyContact(contact);
   });
-  const preload = new Image();
-  preload.src = asset(`without-${contact.id}`);
 }
 
 function animateTitle(leavingCover) {

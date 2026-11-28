@@ -199,8 +199,6 @@ class HorizontalProjectGallery {
     this.viewport.scrollLeft = this.target = 0;
     this.preload(0, 4);
     this.update();
-    // The nine embedded originals total under 2 MB. Queue the tail after the first group.
-    requestAnimationFrame(() => this.preload(5, this.images.length - 1));
     const reveal = [
       animate(this.dialog, [{opacity:0},{opacity:1}], 300, 150),
       animate(this.viewport, [{opacity:0,transform:'translateX(80px)'},{opacity:1,transform:'none'}], 450, 410),

@@ -15,7 +15,7 @@ function createClip(src, loop = false) {
   video.className = 'headphone-clip';
   video.muted = true;
   video.playsInline = true;
-  video.preload = 'auto';
+  video.preload = 'none';
   video.loop = loop;
   video.setAttribute('aria-hidden','true');
   video.src = src;
@@ -27,6 +27,21 @@ const wornLoop = createClip(characterClips.workingWithHeadphones,true);
 const takeOff = createClip(characterClips.headphonesOff);
 const drink = createClip(characterClips.drinking);
 const drinkWorn = createClip(characterClips.drinkingWithHeadphones);
+// Warm only the action the visitor is about to use.
+function warm(video) {
+  if (video) video.preload = 'auto';
+}
+function warmHeadphones() {
+  warm(music.getState().headphonesOn ? takeOff : putOn);
+}
+function warmDrink() {
+  warm(music.getState().headphonesOn ? drinkWorn : drink);
+}
+for (const event of ['pointerenter', 'pointerdown', 'focus']) {
+  hotspot.addEventListener(event,warmHeadphones,{passive:true});
+  cup.addEventListener(event,warmDrink,{passive:true});
+}
+
 const wornPoster = new Image();
 wornPoster.className = 'headphone-clip';
 wornPoster.alt = '';
@@ -110,6 +125,7 @@ function waitForMedia(video, event, start) {
 async function playClip(video, wearing) {
   if (!video || !(await waitForScene())) return false;
   wornLoop?.pause();
+  if (wearing && !reduced.matches) warm(wornLoop);
   try {
     if (!reduced.matches) {
       video.currentTime = 0;
