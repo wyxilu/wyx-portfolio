@@ -1,3 +1,8 @@
+const guestbookConfig = document.querySelector('meta[name="guestbook-api"]');
+const guestbookOrigin = guestbookConfig?.content || location.origin;
+const guestbookDisabled = guestbookConfig?.content === '';
+const guestbookExternal = guestbookOrigin !== location.origin;
+const guestbookUnavailable = '公开版尚未接入共享留言服务。';
 const colors = {yellow:'黄色',pink:'粉色',blue:'浅蓝色',coral:'珊瑚橙色',green:'浅绿色'};
 const home = document.querySelector('#home');
 const screen = home.querySelector('#screen');
@@ -30,7 +35,11 @@ function remember(key,value) {
 }
 
 async function request(path, options) {
-  const response = await fetch(path,options);
+  const url = new URL(path,guestbookOrigin);
+  const response = await fetch(url,{
+    ...options,
+    credentials:guestbookExternal ? 'omit' : 'same-origin'
+  });
   if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('留言服务暂时不可用。');
   const data = await response.json();
   if (!response.ok) throw new Error(data.error ?? '留言服务暂时不可用。');
@@ -82,12 +91,38 @@ function render(landingId) {
   return landing;
 }
 
-const sharedGuestbookUnavailable = '公开预览暂未连接共享留言服务。';
-async function loadNotes() {
-  empty.textContent = sharedGuestbookUnavailable;
-  more.hidden = true;
+let loadingNotes;
+async function loadNotes(append = false) {
+  if (guestbookDisabled) {
+    empty.textContent = guestbookUnavailable;
+    more.hidden = true;
+    return;
+  }
+  if (loadingNotes) return loadingNotes;
+  loadingNotes = (async () => {
+    try {
+      const data = await request(`/api/notes?offset=${append ? next ?? 0 : 0}`,{signal:AbortSignal.timeout(10000)});
+      published = append ? [...published,...data.notes] : data.notes;
+      const visible = new Set(published.map(note=>note.id));
+      pending = pending.filter(note=>!visible.has(note.id));
+      remember(pendingKey,pending);
+      loaded = true;
+      next = data.next;
+      total = data.total;
+      more.textContent = '查看更多留言 ↓';
+      render();
+    } catch {
+      empty.textContent = '暂时无法读取留言。';
+      more.hidden = false;
+      more.textContent = '重试读取';
+    } finally { loadingNotes = null; }
+  })();
+  return loadingNotes;
 }
 more.addEventListener('click',() => loadNotes(more.textContent !== '重试读取'));
+if (!guestbookDisabled && !guestbookExternal) {
+  request('/api/notes/admin',{signal:AbortSignal.timeout(10000)}).then(() => {adminLink.hidden=false;}).catch(()=>{});
+}
 loadNotes();
 
 const dialog = document.createElement('dialog');
@@ -150,7 +185,7 @@ function updateDraft() {
   const color = form.elements.color.value || 'yellow';
   if (mode === 'write') sheet.dataset.color = color;
   count.value = `${[...message].length} / 200`;
-  submit.disabled = true;
+  submit.disabled = guestbookDisabled || busy || !message.trim();
   remember(draftKey,{message,author,color});
 }
 form.addEventListener('compositionstart',() => {composing=true;});
@@ -180,7 +215,7 @@ function showSheet(nextMode,note) {
   error.textContent = '';
   if (mode === 'write') {
     updateDraft();
-    error.textContent = sharedGuestbookUnavailable;
+    if (guestbookDisabled) error.textContent = guestbookUnavailable;
   }
   if (mode === 'read') {
     noteContent(note,reading);
@@ -295,7 +330,36 @@ async function land(note) {
   toastTimer = setTimeout(()=>{toast.textContent='';},2200);
 }
 
-form.addEventListener('submit',event => event.preventDefault());
+form.addEventListener('submit',async (event)=>{
+  event.preventDefault();
+  if (guestbookDisabled || busy || composing || !editorMessage.value.trim()) return;
+  busy = true;
+  submit.disabled = true;
+  closeButton.disabled = true;
+  form.setAttribute('aria-busy','true');
+  submit.firstChild.textContent = '正在保存 ';
+  error.textContent = '';
+  try {
+    const payload = {message:editorMessage.value,author:editorAuthor.value,color:form.elements.color.value};
+    const signature = JSON.stringify(payload);
+    if (submission?.signature !== signature) submission = {signature,id:crypto.randomUUID()};
+    const {note} = await send('/api/notes','POST',{...payload,submissionId:submission.id});
+    submission = null;
+    form.reset();
+    form.elements.color.value = 'yellow';
+    updateDraft();
+    await land(note);
+    loadNotes();
+  } catch (failure) {
+    error.textContent = failure.message || '留言未能保存，请重试。';
+  } finally {
+    busy=false;
+    closeButton.disabled=false;
+    submit.firstChild.textContent='贴上留言 ';
+    form.removeAttribute('aria-busy');
+    updateDraft();
+  }
+});
 
 let adminNext = null;
 const adminStatus = admin.querySelector('.note-admin-status');
