@@ -1,4 +1,4 @@
-import {hintOnce} from './guide-state.js';
+import {hasSeen, markSeen} from './guide-state.js';
 const stage = document.querySelector('.portfolio-stage');
 const backdrop = stage.querySelector('.portfolio-backdrop');
 const title = stage.querySelector('.portfolio-title');
@@ -6,11 +6,6 @@ const piecesLayer = stage.querySelector('.puzzle-pieces');
 const assembled = stage.querySelector('.puzzle-assembled');
 const contactsLayer = stage.querySelector('.portfolio-contacts');
 const entry = stage.querySelector('.puzzle-entry');
-const enterButton = document.querySelector('.portfolio-enter');
-const coverGuide = stage.querySelector('.cover-puzzle-guide');
-let dismissCover = () => {};
-const contentsGuide = document.querySelector('.portfolio-contents-guide');
-let dismissContents = () => {};
 const back = stage.querySelector('.portfolio-return');
 const feedback = stage.querySelector('.portfolio-feedback');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -22,15 +17,15 @@ const out = 'cubic-bezier(.22,.61,.36,1)';
 // Positions are measured in the PDF's 1200 × 675 reference coordinate space.
 export const contacts = [
   { id: 'email', box: [81, 413, 173, 173.6], zoom: 1.5, move: [0, -30],
-    value: '74151799a@gmail.com', hint: '点击复制邮箱', english: '', copied: '邮箱已复制' },
+    value: '74151799a@gmail.com', hint: '复制邮箱', copied: '邮箱已复制' },
   { id: 'phone', box: [906.8, 464.2, 153.9, 61.1], zoom: 1.5, move: [-15, -16],
-    value: '15064693541', hint: '点击复制手机号', english: '', copied: '手机号已复制' },
+    value: '15064693541', hint: '复制手机号', copied: '手机号已复制' },
   { id: 'wechat', box: [908, 50, 220, 146.25], zoom: 1.6, move: [-32, 30],
-    value: 'wyxcjwddmn23333', hint: '点击查看微信二维码', english: '', copied: '微信号已复制' }
+    value: 'wyxcjwddmn23333', hint: '查看微信二维码', copied: '微信号已复制' }
 ];
 const assembledBox = [280, 58, 634, 634 * 717 / 950];
-const focusScale = 1.055;
-const focusLift = 8;
+const focusScale = 1.015;
+const focusLift = 4;
 // Coordinates registered against the original 1592 × 681 scatter and 950 × 717 assembly.
 const pieces = [
   { id: 'ip', scattered: [303,59], size: [349,315], fitted: [4,0,1.16], name: 'IP设计', page: 4 },
@@ -57,7 +52,6 @@ let mode = 'idle';
 let activeContact;
 let enterTimer;
 let exitTimer;
-let noticeTimer;
 let titleAnimation;
 let holdTouch = false;
 let transitionId = 0;
@@ -73,10 +67,7 @@ function setMode(next) {
   mode = next;
   stage.dataset.mode = next;
   const inContents = next === 'contents';
-  if (next !== 'idle') dismissCover();
-  enterButton.hidden = inContents || next === 'moving';
-  if (inContents) dismissContents = hintOnce(contentsGuide,'contents',{duration:4200});
-  else dismissContents();
+  if (inContents) cueOnce('contents');
   back.hidden = !inContents && !holdTouch;
   for (const piece of pieces) {
     if (piece.page || piece.id === 'profile') piece.node.tabIndex = inContents ? 0 : -1;
@@ -121,6 +112,7 @@ for (const id of paintOrder) {
     node.setAttribute('aria-label','关于我');
   }
   if (piece.page) {
+    node.dataset.categoryCue = id;
     node.href = `${pdf}#page=${piece.page}`;
     node.target = '_blank';
     node.rel = 'noopener';
@@ -134,33 +126,40 @@ for (const id of paintOrder) {
   piecesLayer.append(node);
 }
 
-function defaultCaption(contact) {
+function cueOnce(view) {
+  const key = 'motion:' + view;
+  if (!touch.matches || reducedMotion.matches || hasSeen(key)) return;
+  markSeen(key);
+  stage.dataset.cue = view;
+  setTimeout(() => { if (stage.dataset.cue === view) delete stage.dataset.cue; }, 2700);
+}
+
+function clearCaption(contact) {
+  clearTimeout(contact.notice);
+  contact.caption.hidden = true;
+  contact.caption.classList.remove('is-visible');
   contact.caption.replaceChildren();
-  const label = document.createElement('span');
-  label.textContent = contact.hint;
-  contact.caption.append(label);
-  const detail = document.createElement('small');
-  detail.textContent = contact.id === 'wechat' ? contact.value : contact.english;
-  contact.caption.append(detail);
-  if (contact.id === 'email') {
-    const copy = document.createElement('button');
-    copy.type = 'button';
-    copy.textContent = '复制邮箱';
-    copy.addEventListener('click', () => copyContact(contact));
-    contact.caption.append(copy);
-  }
+}
+
+function notify(contact, message) {
+  clearCaption(contact);
+  feedback.textContent = message;
+  contact.caption.textContent = message;
+  contact.caption.hidden = false;
+  contact.caption.classList.add('is-visible');
+  contact.notice = setTimeout(() => contact.caption.classList.remove('is-visible'), 1000);
 }
 
 function restore() {
   clearTimeout(enterTimer);
   clearTimeout(exitTimer);
-  clearTimeout(noticeTimer);
   if (mode === 'moving' || mode === 'contents') return;
   clearTimeout(exitTimer);
   const fromPuzzle = mode === 'puzzle';
   if (activeContact) {
     activeContact.group.classList.remove('is-active');
-    activeContact.caption.hidden = true;
+    clearCaption(activeContact);
+    activeContact.button.setAttribute('aria-expanded','false');
     activeContact = undefined;
   }
   holdTouch = false;
@@ -177,17 +176,16 @@ function showContact(contact) {
   const fromPuzzle = mode === 'puzzle';
   if (activeContact) {
     activeContact.group.classList.remove('is-active');
-    activeContact.caption.hidden = true;
+    clearCaption(activeContact);
+    activeContact.button.setAttribute('aria-expanded','false');
   }
   if (fromPuzzle) {
     titleAnimation?.cancel();
     title.style.opacity = '0';
   }
-  clearTimeout(noticeTimer);
   activeContact = contact;
-  defaultCaption(contact);
   contact.group.classList.add('is-active');
-  contact.caption.hidden = false;
+  contact.button.setAttribute('aria-expanded','true');
   backdrop.style.backgroundImage = `url(${asset(`without-${contact.id}`)})`;
   setMode('contact');
 }
@@ -222,28 +220,18 @@ export function manualContact(value) {
 }
 
 async function copyContact(contact) {
-  clearTimeout(noticeTimer);
-  const copied = await writeContact(contact.value);
-  if (activeContact !== contact) return;
-  contact.caption.replaceChildren();
-  if (copied) {
-    const message = `✓ ${contact.copied} / Copied!`;
-    contact.caption.textContent = message;
-    feedback.textContent = message;
-    if (!reducedMotion.matches) {
-      contact.image.animate([{scale:.96},{scale:1}], {duration:180,easing:out});
-    }
-    noticeTimer = setTimeout(() => {
-      feedback.textContent = '';
-      if (activeContact === contact) defaultCaption(contact);
-    }, 1800);
-  } else {
-    const input = manualContact(contact.value);
-    contact.caption.append('无法自动复制，请手动复制 ', input);
-    feedback.textContent = '无法自动复制，请手动复制。';
-    input.focus();
-    input.select();
+  if (await writeContact(contact.value)) {
+    notify(contact, '已复制');
+    return;
   }
+  clearCaption(contact);
+  const input = manualContact(contact.value);
+  contact.caption.append('请手动复制 ', input);
+  feedback.textContent = '请手动复制。';
+  contact.caption.hidden = false;
+  contact.caption.classList.add('is-visible');
+  input.focus();
+  input.select();
 }
 
 for (const contact of contacts) {
@@ -258,36 +246,28 @@ for (const contact of contacts) {
   const button = document.createElement('button');
   button.type = 'button';
   button.setAttribute('aria-label', `${contact.hint}，${contact.value}`);
+  if (contact.id === 'wechat') button.setAttribute('aria-expanded','false');
   const image = picture(contact.id);
   button.append(image);
   const caption = document.createElement('div');
   caption.className = 'contact-caption';
   caption.hidden = true;
-  const label = document.createElement('span');
-  label.className = 'cover-contact-label';
-  label.textContent = contact.hint;
-  group.append(button,caption,label);
+  group.append(button,caption);
   contactsLayer.append(group);
-  Object.assign(contact, {group,caption,image,button});
-  group.addEventListener('pointerenter', (event) => {
-    if (event.pointerType === 'mouse' && performance.now() >= suppressHoverUntil) schedule(() => showContact(contact), 100);
-  });
-  group.addEventListener('pointerleave', (event) => {
-    if (event.pointerType === 'mouse') scheduleExit();
-  });
-  group.addEventListener('focusin', () => {
-    if (group.matches(':focus-visible, :has(:focus-visible)')) showContact(contact);
-  });
-  group.addEventListener('focusout', (event) => {
-    if (!group.contains(event.relatedTarget)) scheduleExit();
-  });
+  Object.assign(contact, {group,caption,button});
   button.addEventListener('click', () => {
-    const wasActive = activeContact === contact;
-    if (touch.matches) holdTouch = true;
+    if (contact.id !== 'wechat') {
+      restore();
+      copyContact(contact);
+      return;
+    }
+    if (activeContact === contact) {
+      restore();
+      return;
+    }
+    holdTouch = touch.matches;
     showContact(contact);
-    setMode('contact');
-    if (contact.id === 'wechat' && !wasActive) return;
-    copyContact(contact);
+    notify(contact, '已打开');
   });
 }
 
@@ -307,7 +287,8 @@ function showPuzzle() {
   clearTimeout(exitTimer);
   if (activeContact) {
     activeContact.group.classList.remove('is-active');
-    activeContact.caption.hidden = true;
+    clearCaption(activeContact);
+    activeContact.button.setAttribute('aria-expanded','false');
     activeContact = undefined;
   }
   backdrop.style.backgroundImage = `url(${asset('surround')})`;
@@ -367,10 +348,10 @@ async function movePieces(toContents) {
 }
 
 entry.addEventListener('pointerenter', (event) => {
-  if (event.pointerType === 'mouse' && performance.now() >= suppressHoverUntil) schedule(showPuzzle,120);
+  if (event.pointerType === 'mouse' && mode === 'idle' && performance.now() >= suppressHoverUntil) schedule(showPuzzle,120);
 });
 entry.addEventListener('pointerleave', (event) => {
-  if (event.pointerType === 'mouse') scheduleExit();
+  if (event.pointerType === 'mouse' && mode !== 'contact') scheduleExit();
 });
 entry.addEventListener('focus', () => {
   if (entry.matches(':focus-visible') && mode === 'contact') restore();
@@ -380,11 +361,8 @@ function enterContents() {
   movePieces(true);
 }
 entry.addEventListener('click', enterContents);
-enterButton.addEventListener('click', enterContents);
-piecesLayer.addEventListener('click', () => dismissContents());
 document.addEventListener('click', event => {
-  if (!event.target.closest('.contact-group,.puzzle-entry,.portfolio-enter')) dismissCover();
-  if (!stage.contains(event.target) && !enterButton.contains(event.target)) dismissContents();
+  if (mode === 'contact' && !event.target.closest('.contact-group')) restore();
 });
 back.addEventListener('click', () => {
   if (mode === 'contents') movePieces(false);
@@ -402,10 +380,10 @@ document.addEventListener('keydown', (event) => {
 });
 new MutationObserver(() => {
   if (!document.querySelector('#work').hidden) {
-    if (mode === 'idle' && !location.hash.startsWith('#project/')) dismissCover = hintOnce(coverGuide,'cover',{duration:3500});
+    if (mode === 'idle' && !location.hash.startsWith('#project/')) cueOnce('cover');
     return;
   }
-  dismissCover();
+  delete stage.dataset.cue;
   transitionId++;
   if (mode === 'moving' || mode === 'contents') setMode('idle');
   restore();
@@ -414,6 +392,8 @@ new MutationObserver(() => {
     piece.node.style.transform = transform(piece,'assembled');
   }
 }).observe(document.querySelector('#work'), {attributes:true, attributeFilter:['hidden']});
+
+if (!document.querySelector('#work').hidden && location.hash === '#work') cueOnce('cover');
 
 export function showPortfolioContents({reveal = false, focus = false} = {}) {
   transitionId++;

@@ -1,4 +1,4 @@
-import {hintOnce} from './guide-state.js';
+import {hasSeen, hintOnce, markSeen} from './guide-state.js';
 import {music} from './music.js';
 import {categories, projects} from './projects.js';
 import {showPortfolioContents} from './portfolio.js';
@@ -399,7 +399,6 @@ index.innerHTML = `
     <div class="index-page">
       <div class="index-piece-target"></div>
       <div class="index-hotspots"></div>
-      <p class="index-guide flow-hint" hidden>点击项目名称，查看完整作品</p>
       <button type="button" class="index-back" autofocus>← 返回目录</button>
     </div>
   </div>`;
@@ -411,8 +410,6 @@ const indexImages = new Map();
 const indexBack = index.querySelector('.index-back');
 const indexTarget = index.querySelector('.index-piece-target');
 const hotspots = index.querySelector('.index-hotspots');
-const indexGuide = index.querySelector('.index-guide');
-let dismissIndexGuide = () => {};
 const preloaded = new Set();
 const closedEntries = new Set();
 let gallery;
@@ -531,14 +528,12 @@ async function openIndex(category, link) {
     arrow.className = 'index-project-arrow';
     arrow.setAttribute('aria-hidden','true');
     arrow.textContent = '→';
-    button.title = '点击查看作品';
     button.append(row,arrow);
     button.addEventListener('pointerenter', () => preloadProject(project), {once:true});
     button.addEventListener('focus', () => preloadProject(project), {once:true});
     button.addEventListener('click', async () => {
       if (openingProject || gallery) return;
       openingProject = true;
-      dismissIndexGuide();
       preloadProject(project);
       await animate(button, [{scale:.98},{scale:1}], 150);
       openingProject = false;
@@ -558,8 +553,6 @@ async function openIndex(category, link) {
   const piece = link.querySelector('img');
   const from = piece.getBoundingClientRect();
   index.showModal();
-  dismissIndexGuide();
-  dismissIndexGuide = hintOnce(indexGuide,'index:'+category.id,{duration:3600});
   openingIndex = false;
   const to = indexTarget.getBoundingClientRect();
   const flight = piece.cloneNode();
@@ -574,6 +567,13 @@ async function openIndex(category, link) {
     ], 480)
   ]);
   flight.remove();
+  const cue = 'motion:index:' + category.id;
+  if (index.open && index.dataset.category === category.id && !hasSeen(cue)) {
+    markSeen(cue);
+    const first = hotspots.querySelector('.index-project');
+    first?.classList.add('index-project-intro');
+    first?.addEventListener('animationend', () => first.classList.remove('index-project-intro'), {once:true});
+  }
 }
 
 for (const category of categories) {

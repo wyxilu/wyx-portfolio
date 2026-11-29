@@ -218,3 +218,14 @@ body:has(.note-dialog[data-visible]) .mini-music { visibility:hidden; }
     transform:translateY(-50%); clip-path:inset(0 round 7px);
   }
 }
+
+@media (hover:none) and (pointer:coarse) and (prefers-reduced-motion:no-preference) {
+  #home:not([data-explore],[data-note]) .note-hotspot::after {
+    content:"";
+    position:absolute;
+    inset:0;
+    background:radial-gradient(ellipse, #fff4b05a, transparent 65%);
+    pointer-events:none;
+    animation:portfolio-breathe 3.8s ease-in-out -1.3s infinite;
+  }
+}
