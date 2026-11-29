@@ -397,19 +397,27 @@ index.className = 'project-index';
 index.innerHTML = `
   <div class="index-surface">
     <div class="index-page">
-      <div class="index-piece-target"></div>
-      <div class="index-hotspots"></div>
-      <button type="button" class="index-back" autofocus>← 返回目录</button>
+      <div class="index-poster">
+        <div class="index-piece-target"></div>
+        <div class="index-hotspots"></div>
+        <button type="button" class="index-back" autofocus>← 返回目录</button>
+      </div>
+      <section class="index-projects" aria-label="选择作品">
+        <div class="index-projects-heading"><h2>选择作品</h2><span></span></div>
+      </section>
     </div>
   </div>`;
 document.body.append(index);
 const indexSurface = index.querySelector('.index-surface');
 const indexPage = index.querySelector('.index-page');
+const poster = index.querySelector('.index-poster');
 const portfolioStage = document.querySelector('.portfolio-stage');
 const indexImages = new Map();
 const indexBack = index.querySelector('.index-back');
 const indexTarget = index.querySelector('.index-piece-target');
 const hotspots = index.querySelector('.index-hotspots');
+const projectList = index.querySelector('.index-projects');
+const projectCount = projectList.querySelector('.index-projects-heading span');
 const preloaded = new Set();
 const closedEntries = new Set();
 let gallery;
@@ -501,13 +509,54 @@ new MutationObserver(preloadIndexImages).observe(portfolioStage, {
 });
 preloadIndexImages();
 
+function projectEntry(project, box, order) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'index-project';
+  button.setAttribute('aria-label', project.indexName);
+  const [x,y,,h] = box;
+  position(button, [x,y,748-x,h]);
+  button.innerHTML = `
+    <span class="index-project-copy">
+      <span class="index-project-number"></span>
+      <strong class="index-project-label"></strong>
+      <span class="index-project-category"></span>
+      <span class="index-project-detail">查看完整作品</span>
+    </span>
+    <span class="index-project-arrow" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg>
+    </span>`;
+  button.querySelector('.index-project-number').textContent = 'PROJECT ' + String(order + 1).padStart(2,'0');
+  button.querySelector('.index-project-label').textContent = project.title;
+  const subtitle = project.indexName.startsWith(project.title + '：')
+    ? project.indexName.slice(project.title.length + 1) : project.category;
+  button.querySelector('.index-project-category').textContent = subtitle;
+  button.addEventListener('pointerenter', () => preloadProject(project), {once:true});
+  button.addEventListener('focus', () => preloadProject(project), {once:true});
+  button.addEventListener('click', async () => {
+    if (openingProject || gallery) return;
+    openingProject = true;
+    preloadProject(project);
+    button.classList.add('index-project-pressed');
+    await animate(button, [{scale:1},{scale:.985}], 100);
+    button.classList.remove('index-project-pressed');
+    openingProject = false;
+    if (index.open && button.isConnected) openProject(project);
+  });
+  return button;
+}
+
 async function openIndex(category, link) {
   if (openingIndex || index.open || gallery) return;
   openingIndex = true;
   link.setAttribute('aria-busy','true');
-  const art = await prepareIndexImage(category);
-  link.removeAttribute('aria-busy');
+  const piece = link.querySelector('img');
+  const [art] = await Promise.all([
+    prepareIndexImage(category),
+    animate(piece, [{transform:'scale(1)'},{transform:'scale(.978)'},{transform:'scale(1)'}], 100, 0, 'none')
+  ]);
   if (!art || portfolioStage.dataset.mode !== 'contents' || portfolioStage.closest('[hidden]')) {
+    link.removeAttribute('aria-busy');
     openingIndex = false;
     return;
   }
@@ -515,31 +564,14 @@ async function openIndex(category, link) {
   activeCategoryLink = link;
   index.setAttribute('aria-label', `${category.label}分类索引`);
   index.dataset.category = category.id;
+  index.style.setProperty('--index-theme',category.theme);
   indexPage.querySelector('.index-art')?.remove();
-  indexPage.prepend(art);
+  poster.prepend(art);
   hotspots.replaceChildren();
   position(indexTarget, category.piece);
-  for (const [i,project] of category.projects.entries()) {
-    const button = hotspot(project.indexName,category.entries[i],category.cover,'project');
-    const row = document.createElement('span');
-    row.className = 'index-project-label';
-    row.textContent = project.indexName;
-    const arrow = document.createElement('span');
-    arrow.className = 'index-project-arrow';
-    arrow.setAttribute('aria-hidden','true');
-    arrow.textContent = '→';
-    button.append(row,arrow);
-    button.addEventListener('pointerenter', () => preloadProject(project), {once:true});
-    button.addEventListener('focus', () => preloadProject(project), {once:true});
-    button.addEventListener('click', async () => {
-      if (openingProject || gallery) return;
-      openingProject = true;
-      preloadProject(project);
-      await animate(button, [{scale:.98},{scale:1}], 150);
-      openingProject = false;
-      if (index.open) openProject(project);
-    });
-  }
+  projectList.querySelectorAll('.index-project').forEach((button)=>button.remove());
+  projectCount.textContent = `共${category.projects.length}个项目`;
+  projectList.append(...category.projects.map((project,i)=>projectEntry(project,category.entries[i],i)));
   for (const code of category.codes) {
     const button = hotspot(`${code.name}（扫码查看）`,code.box,category.cover,'code');
     button.setAttribute('aria-pressed','false');
@@ -550,9 +582,9 @@ async function openIndex(category, link) {
     });
   }
   if (category.projects.length === 1) preloadProject(category.projects[0]);
-  const piece = link.querySelector('img');
   const from = piece.getBoundingClientRect();
   index.showModal();
+  indexSurface.scrollTop = 0;
   openingIndex = false;
   const to = indexTarget.getBoundingClientRect();
   const flight = piece.cloneNode();
@@ -567,10 +599,11 @@ async function openIndex(category, link) {
     ], 480)
   ]);
   flight.remove();
+  link.removeAttribute('aria-busy');
   const cue = 'motion:index:' + category.id;
   if (index.open && index.dataset.category === category.id && !hasSeen(cue)) {
     markSeen(cue);
-    const first = hotspots.querySelector('.index-project');
+    const first = projectList.querySelector('.index-project');
     first?.classList.add('index-project-intro');
     first?.addEventListener('animationend', () => first.classList.remove('index-project-intro'), {once:true});
   }
@@ -589,14 +622,14 @@ for (const category of categories) {
   });
 }
 function dismissOtherCodes(event) {
-  const selected = event.target.closest('.index-hotspot');
+  const selected = event.target.closest('.index-hotspot,.index-project');
   if (!selected) return;
   for (const code of hotspots.querySelectorAll('.index-code[aria-pressed="true"]')) {
     if (code !== selected) code.setAttribute('aria-pressed','false');
   }
 }
-hotspots.addEventListener('pointerover', dismissOtherCodes);
-hotspots.addEventListener('focusin', dismissOtherCodes);
+indexPage.addEventListener('pointerover', dismissOtherCodes);
+indexPage.addEventListener('focusin', dismissOtherCodes);
 indexBack.addEventListener('click', () => index.close());
 index.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;

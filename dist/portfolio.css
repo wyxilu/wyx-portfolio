@@ -76,9 +76,10 @@
 }
 .piece img { display: block; width: 100%; transition: transform 200ms ease, filter 200ms ease; }
 [data-mode="contents"] .piece-link { pointer-events: auto; }
-.piece-link:is(:hover,:focus-visible) img {
-  transform: translateY(-2px) scale(1.02);
-  filter: drop-shadow(0 5px 8px #0006) brightness(1.04);
+.piece:is([data-category-cue],[data-about-entry]) { isolation:isolate; }
+.piece:is([data-category-cue],[data-about-entry]):is(:hover,:focus-visible):not([aria-busy]) img {
+  transform:translateY(-3px) scale(1.032);
+  filter:drop-shadow(0 5px 10px color-mix(in srgb,var(--cue-color) 26%,transparent)) brightness(1.055);
 }
 .portfolio-title {
   position: absolute;
@@ -242,9 +243,15 @@
 [data-mode="contents"] .piece[data-category-cue]::after {
   animation:portfolio-breathe var(--cue-period,4s) ease-in-out var(--cue-delay,0s) infinite;
 }
-[data-mode="contents"] .piece[data-category-cue]::after { bottom:-3%; }
+[data-mode="contents"] .piece[data-category-cue]::after {
+  z-index:-1;
+  inset:auto -5% -8%;
+  height:42%;
+  filter:blur(clamp(3px, .9cqw, 14px));
+  animation-name:piece-glow;
+}
 [data-mode="contents"] .piece[data-category-cue] img {
-  animation:portfolio-float 4s ease-in-out var(--cue-delay,0s) infinite alternate;
+  animation:portfolio-float 3.8s ease-in-out var(--cue-delay,0s) infinite;
 }
 
 @media (hover:hover) {
@@ -260,22 +267,39 @@
   opacity:.48;
   transform:scale(1.06);
 }
-[data-mode="contents"] .piece[data-category-cue]:is(:hover,:focus-visible) img { animation:none; }
+[data-mode="contents"] .piece[data-category-cue]:is(:hover,:focus-visible):not([aria-busy])::after {
+  animation:none;
+  opacity:.62;
+}
+[data-mode="contents"] .piece[data-category-cue][aria-busy] img,
+[data-mode="contents"] .piece[data-category-cue][aria-busy]::after { animation-play-state:paused; }
 [data-mode="contact"] .contact-group.is-active button::after { opacity:0; }
 [data-mode="idle"][data-cue="cover"] .puzzle-entry::after,
 [data-mode="contents"][data-cue="contents"] .piece[data-category-cue]::after {
   animation:portfolio-intro 1.15s ease-in-out var(--cue-delay,0s) both;
-}
-[data-mode="contents"][data-cue="contents"] .piece[data-category-cue] img {
-  animation:portfolio-float 1.15s ease-in-out var(--cue-delay,0s) 2 alternate;
 }
 @keyframes portfolio-breathe {
   0%,100% { opacity:.16; transform:scale(.97); }
   50% { opacity:.36; transform:scale(1.04); }
 }
 @keyframes portfolio-intro { 0%,100% { opacity:.2; } 52% { opacity:.52; transform:translateY(-2px) scale(1.07); } }
-@keyframes portfolio-float { from { translate:0 0; } to { translate:0 -1.5px; } }
+[data-mode="contents"] .piece[data-about-entry] { --cue-color:#ddd6e2; }
+[data-mode="contents"] .piece[data-about-entry]::after {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:auto 2% -4%;
+  height:40%;
+  background:radial-gradient(ellipse, var(--cue-color), transparent 70%);
+  opacity:.19;
+  pointer-events:none;
+  transition:opacity .22s ease;
+}
+[data-mode="contents"] .piece[data-about-entry]:is(:hover,:focus-visible)::after { opacity:.33; }
+@keyframes piece-glow { 0%,100% { opacity:.26; } 50% { opacity:.52; } }
+@keyframes portfolio-float { 0%,100% { translate:0; scale:1; } 50% { translate:0 -2px; scale:1.01; } }
 @media (prefers-reduced-motion:reduce) {
   #work :is(.puzzle-entry,.contact-group button,.piece)::after,
   #work .piece img { animation:none !important; }
+  .piece:is([data-category-cue],[data-about-entry]):is(:hover,:focus-visible) img { transform:none; }
 }
