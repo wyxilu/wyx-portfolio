@@ -1,31 +1,27 @@
 import {hasSeen, markSeen} from './guide-state.js';
 const stage = document.querySelector('.portfolio-stage');
-const backdrop = stage.querySelector('.portfolio-backdrop');
-const title = stage.querySelector('.portfolio-title');
 const piecesLayer = stage.querySelector('.puzzle-pieces');
-const assembled = stage.querySelector('.puzzle-assembled');
+const coverPuzzle = stage.querySelector('.cover-puzzle');
 const contactsLayer = stage.querySelector('.portfolio-contacts');
 const entry = stage.querySelector('.puzzle-entry');
 const back = stage.querySelector('.portfolio-return');
 const feedback = stage.querySelector('.portfolio-feedback');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const touch = matchMedia('(hover: none)');
 const asset = (name) => `assets/interactive/${name}.png`;
 const ease = 'cubic-bezier(.76,0,.24,1)';
 const out = 'cubic-bezier(.22,.61,.36,1)';
 
 // Positions are measured in the PDF's 1200 × 675 reference coordinate space.
 export const contacts = [
-  { id: 'email', box: [81, 413, 173, 173.6], zoom: 1.5, move: [0, -30],
+  { id: 'email', box: [81.6, 411, 174, 174.6], zoom: 1.5, move: [0, -30],
     value: '74151799a@gmail.com', hint: '复制邮箱', copied: '邮箱已复制' },
-  { id: 'phone', box: [906.8, 464.2, 153.9, 61.1], zoom: 1.5, move: [-15, -16],
+  { id: 'phone', box: [906.6, 463.8, 154.2, 60], zoom: 1.5, move: [-15, -16],
     value: '15064693541', hint: '复制手机号', copied: '手机号已复制' },
-  { id: 'wechat', box: [908, 50, 220, 146.25], zoom: 1.6, move: [-32, 30],
+  { id: 'wechat', box: [907.2, 48, 221.4, 148.8], zoom: 1.6, move: [-32, 30],
     value: 'wyxcjwddmn23333', hint: '查看微信二维码', copied: '微信号已复制' }
 ];
 const assembledBox = [280, 58, 634, 634 * 717 / 950];
-const focusScale = 1.015;
-const focusLift = 4;
+const coverPuzzleBox = [278.4,54.6,639.6,505.8];
 // Coordinates registered against the original 1592 × 681 scatter and 950 × 717 assembly.
 const pieces = [
   { id: 'ip', scattered: [303,59], size: [349,315], fitted: [4,0,1.16], name: 'IP设计', page: 4 },
@@ -52,7 +48,6 @@ let mode = 'idle';
 let activeContact;
 let enterTimer;
 let exitTimer;
-let titleAnimation;
 let holdTouch = false;
 let transitionId = 0;
 let suppressHoverUntil = 0;
@@ -67,23 +62,23 @@ function setMode(next) {
   mode = next;
   stage.dataset.mode = next;
   const inContents = next === 'contents';
-  if (inContents) cueOnce('contents');
+  if (inContents) cueOnce();
+  entry.tabIndex = inContents || next === 'moving' ? -1 : 0;
   back.hidden = !inContents && !holdTouch;
   for (const piece of pieces) {
     if (piece.page || piece.id === 'profile') piece.node.tabIndex = inContents ? 0 : -1;
   }
 }
 
-function transform(piece, position, extra = 1) {
+function transform(piece, position, pose = {scale:1, y:0}) {
   const [x,y,w,h] = piece.box;
   if (position === 'scattered') return 'translate(0, 0) scale(1)';
   const [nx,ny,zoom] = piece.near;
-  const focused = position === 'focused';
-  const scale = (focused ? focusScale : 1) * extra;
-  const centerX = assembledBox[0] + assembledBox[2] / 2;
-  const centerY = assembledBox[1] + assembledBox[3] / 2;
+  const {scale,y:lift} = pose;
+  const centerX = coverPuzzleBox[0] + coverPuzzleBox[2] / 2;
+  const centerY = coverPuzzleBox[1] + coverPuzzleBox[3] / 2;
   const px = centerX + (nx - centerX) * scale;
-  const py = centerY + (ny - centerY) * scale - (focused ? focusLift : 0);
+  const py = centerY + (ny - centerY) * scale + lift;
   return `translate(${(px-x)/w*100}%,${(py-y)/h*100}%) scale(${zoom*scale})`;
 }
 
@@ -96,9 +91,11 @@ function picture(id, alt = '') {
   return image;
 }
 
-place(assembled, assembledBox);
-assembled.style.setProperty('--focus-scale', focusScale);
-assembled.style.setProperty('--focus-lift', `${focusLift / assembledBox[3] * 100}%`);
+place(coverPuzzle, coverPuzzleBox);
+const preview = entry.querySelector('.cover-puzzle-preview');
+preview.style.left = `${(assembledBox[0] - coverPuzzleBox[0]) / coverPuzzleBox[2] * 100}%`;
+preview.style.top = `${(assembledBox[1] - coverPuzzleBox[1]) / coverPuzzleBox[3] * 100}%`;
+preview.style.width = `${assembledBox[2] / coverPuzzleBox[2] * 100}%`;
 
 for (const id of paintOrder) {
   const piece = pieces.find((item) => item.id === id);
@@ -126,12 +123,11 @@ for (const id of paintOrder) {
   piecesLayer.append(node);
 }
 
-function cueOnce(view) {
-  const key = 'motion:' + view;
-  if ((view === 'cover' && !touch.matches) || reducedMotion.matches || hasSeen(key)) return;
-  markSeen(key);
-  stage.dataset.cue = view;
-  setTimeout(() => { if (stage.dataset.cue === view) delete stage.dataset.cue; }, 2700);
+function cueOnce() {
+  if (reducedMotion.matches || hasSeen('motion:contents')) return;
+  markSeen('motion:contents');
+  stage.dataset.cue = 'contents';
+  setTimeout(() => delete stage.dataset.cue,2700);
 }
 
 function clearCaption(contact) {
@@ -154,8 +150,6 @@ function restore() {
   clearTimeout(enterTimer);
   clearTimeout(exitTimer);
   if (mode === 'moving' || mode === 'contents') return;
-  clearTimeout(exitTimer);
-  const fromPuzzle = mode === 'puzzle';
   if (activeContact) {
     activeContact.group.classList.remove('is-active');
     clearCaption(activeContact);
@@ -164,29 +158,19 @@ function restore() {
   }
   holdTouch = false;
   setMode('idle');
-  if (fromPuzzle) {
-    animateTitle(false);
-    for (const piece of pieces) piece.node.style.transform = transform(piece, 'assembled');
-  }
 }
 
 function showContact(contact) {
   if (mode === 'moving' || mode === 'contents' || activeContact === contact) return;
   clearTimeout(exitTimer);
-  const fromPuzzle = mode === 'puzzle';
   if (activeContact) {
     activeContact.group.classList.remove('is-active');
     clearCaption(activeContact);
     activeContact.button.setAttribute('aria-expanded','false');
   }
-  if (fromPuzzle) {
-    titleAnimation?.cancel();
-    title.style.opacity = '0';
-  }
   activeContact = contact;
   contact.group.classList.add('is-active');
   contact.button.setAttribute('aria-expanded','true');
-  backdrop.style.backgroundImage = `url(${asset(`without-${contact.id}`)})`;
   setMode('contact');
 }
 
@@ -245,9 +229,12 @@ for (const contact of contacts) {
   group.style.setProperty('--caption-top', contact.id === 'wechat' ? '150%' : '104%');
   const button = document.createElement('button');
   button.type = 'button';
+  button.className = 'cover-float';
   button.setAttribute('aria-label', `${contact.hint}，${contact.value}`);
   if (contact.id === 'wechat') button.setAttribute('aria-expanded','false');
-  const image = picture(contact.id);
+  const image = new Image();
+  image.alt = '';
+  image.src = `assets/interactive/cover-${contact.id}.webp`;
   button.append(image);
   const caption = document.createElement('div');
   caption.className = 'contact-caption';
@@ -265,20 +252,9 @@ for (const contact of contacts) {
       restore();
       return;
     }
-    holdTouch = touch.matches;
+    holdTouch = true;
     showContact(contact);
     notify(contact, '已打开');
-  });
-}
-
-function animateTitle(leavingCover) {
-  titleAnimation?.cancel();
-  const normal = {opacity:1,transform:'translateY(0) scale(1)'};
-  const gone = {opacity:0,transform:'translateY(-12px) scale(1.08)'};
-  title.style.opacity = '0';
-  if (reducedMotion.matches) return;
-  titleAnimation = title.animate(leavingCover ? [normal,gone] : [gone,normal,gone], {
-    duration: leavingCover ? 300 : 260, easing: out
   });
 }
 
@@ -291,10 +267,7 @@ function showPuzzle() {
     activeContact.button.setAttribute('aria-expanded','false');
     activeContact = undefined;
   }
-  backdrop.style.backgroundImage = `url(${asset('surround')})`;
   setMode('puzzle');
-  animateTitle(true);
-  for (const piece of pieces) piece.node.style.transform = transform(piece,'focused');
 }
 
 async function movePieces(toContents) {
@@ -302,15 +275,18 @@ async function movePieces(toContents) {
   clearTimeout(enterTimer);
   clearTimeout(exitTimer);
   holdTouch = false;
+  const fromPreview = mode === 'puzzle';
+  const frozen = getComputedStyle(entry).transform;
+  const matrix = frozen === 'none' ? new DOMMatrix() : new DOMMatrix(frozen);
+  const pose = {scale:matrix.a, y:matrix.f * 1200 / stage.getBoundingClientRect().width};
   if (toContents) showPuzzle();
-  titleAnimation?.cancel();
-  const previewTransform = getComputedStyle(assembled).transform;
+  coverPuzzle.classList.toggle('is-preview',toContents && fromPreview);
   setMode('moving');
   const ordering = toContents ? pieces : [...pieces].reverse();
   const duration = toContents ? 870 : 650;
   const stagger = toContents ? 32 : 24;
   const animations = ordering.map((piece,i) => {
-    const source = transform(piece,toContents ? 'focused' : 'scattered');
+    const source = toContents ? transform(piece,'assembled',pose) : transform(piece,'scattered');
     const target = transform(piece,toContents ? 'scattered' : 'assembled');
     piece.node.getAnimations().forEach((animation) => animation.cancel());
     piece.node.style.transform = target;
@@ -322,9 +298,9 @@ async function movePieces(toContents) {
   });
   if (!reducedMotion.matches) {
     const blend = toContents
-      ? [{opacity:1,transform:previewTransform},{opacity:0}]
+      ? [{opacity:1,transform:frozen},{opacity:0,transform:frozen}]
       : [{opacity:0},{opacity:1}];
-    const handoff = assembled.animate(blend,{
+    const handoff = entry.animate(blend,{
       duration:toContents ? 180 : 190,
       delay:toContents ? 65 : duration + (ordering.length - 1)*stagger - 155,
       fill:'both',
@@ -341,6 +317,7 @@ async function movePieces(toContents) {
     piecesBlend.cancel();
   }
   if (run !== transitionId) return;
+  coverPuzzle.classList.remove('is-preview');
   suppressHoverUntil = performance.now() + 240;
   setMode(toContents ? 'contents' : 'idle');
   if (!toContents && location.hash === '#contents') history.replaceState(null,'','#work');
@@ -380,10 +357,10 @@ document.addEventListener('keydown', (event) => {
 });
 new MutationObserver(() => {
   if (!document.querySelector('#work').hidden) {
-    if (mode === 'idle' && !location.hash.startsWith('#project/')) cueOnce('cover');
     return;
   }
   delete stage.dataset.cue;
+  coverPuzzle.classList.remove('is-preview');
   transitionId++;
   if (mode === 'moving' || mode === 'contents') setMode('idle');
   restore();
@@ -393,16 +370,12 @@ new MutationObserver(() => {
   }
 }).observe(document.querySelector('#work'), {attributes:true, attributeFilter:['hidden']});
 
-if (!document.querySelector('#work').hidden && location.hash === '#work') cueOnce('cover');
-
 export function showPortfolioContents({reveal = false, focus = false} = {}) {
   transitionId++;
   clearTimeout(enterTimer);
   clearTimeout(exitTimer);
   holdTouch = false;
   if (mode !== 'contents') restore();
-  titleAnimation?.cancel();
-  title.style.opacity = '0';
   setMode('contents');
   for (const piece of pieces) {
     piece.node.getAnimations().forEach((animation) => animation.cancel());

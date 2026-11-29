@@ -18,15 +18,7 @@
   background: #020202 center / 100% 100% no-repeat;
   transition: opacity 250ms ease, filter 350ms ease;
 }
-[data-mode="contact"] .portfolio-backdrop {
-  opacity: 1;
-  filter: blur(min(.82cqw, 10px)) brightness(.7);
-  transition-duration: 400ms;
-}
-[data-mode="puzzle"] .portfolio-backdrop {
-  opacity: 1;
-  filter: brightness(.94);
-}
+[data-mode="contact"] .portfolio-backdrop { opacity:.34; }
 [data-mode="moving"] .portfolio-backdrop, [data-mode="contents"] .portfolio-backdrop {
   opacity: 1;
   background-image: none !important;
@@ -81,42 +73,73 @@
   transform:translateY(-3px) scale(1.032);
   filter:drop-shadow(0 5px 10px color-mix(in srgb,var(--cue-color) 26%,transparent)) brightness(1.055);
 }
-.portfolio-title {
-  position: absolute;
-  left: 25.4167%;
-  top: 35.2593%;
-  width: 49.3333%;
-  opacity: 0;
-  pointer-events: none;
+.cover-puzzle {
+  position:absolute;
+  pointer-events:none;
+  --cover-glow:#fff0c1;
+  --float-period:3.6s;
+  --float-amplitude:clamp(4px,.65cqw,8px);
+  --float-scale:1.008;
 }
-.puzzle-entry {
-  position: absolute;
-  left: 27%;
-  top: 15%;
-  width: 46%;
-  height: 76%;
-  clip-path: polygon(5% 12%, 35% 0, 67% 0, 95% 13%, 100% 70%,
-    68% 82%, 68% 100%, 32% 100%, 32% 83%, 0 70%);
+.portfolio-stage .puzzle-entry,.contact-group button {
+  position:relative;
+  display:block;
+  width:100%;
 }
-:is([data-mode="moving"], [data-mode="contents"]) .puzzle-entry { visibility: hidden; pointer-events: none; }
-.contact-group { position: absolute; pointer-events: auto; z-index: 2; }
-.contact-group.is-active { z-index: 3; }
-.contact-group button { position: relative; display: block; width: 100%; }
-.contact-group img {
-  display: block;
-  width: 100%;
-  opacity: 0;
-  transform-origin: center;
-  transition: opacity 350ms ease, transform 350ms cubic-bezier(.22,.61,.36,1), filter 350ms ease;
+.puzzle-entry { pointer-events:auto; }
+.puzzle-entry img,.contact-group img { display:block; width:100%; pointer-events:none; }
+.puzzle-entry img { transition:opacity .25s ease; }
+.cover-puzzle-preview { position:absolute; opacity:0; }
+[data-mode="puzzle"] .cover-puzzle-art,.cover-puzzle.is-preview .cover-puzzle-art { opacity:0; }
+[data-mode="puzzle"] .cover-puzzle-preview,.cover-puzzle.is-preview .cover-puzzle-preview { opacity:1; }
+[data-mode="moving"] .puzzle-entry { opacity:0; pointer-events:none; }
+[data-mode="contents"] .puzzle-entry { visibility:hidden; pointer-events:none; }
+.contact-group { position:absolute; pointer-events:auto; z-index:2; }
+.contact-group.is-active { z-index:3; }
+.contact-group button { transition:transform .32s cubic-bezier(.22,.61,.36,1); }
+.contact-group.is-active button {
+  transform:translate(var(--dx),var(--dy)) scale(var(--zoom));
+  filter:drop-shadow(0 8px 12px #0008);
 }
-.contact-group.is-active img {
-  opacity: 1;
-  transform: translate(var(--dx,0), var(--dy,0)) scale(var(--zoom));
-  filter: drop-shadow(0 8px 12px #0009);
-  transition-duration: 400ms;
+[data-mode="contact"] .contact-group:not(.is-active) { visibility:hidden; }
+
+.cover-puzzle::before,.contact-group::before {
+  content:"";
+  position:absolute;
+  inset:auto -8% -5%;
+  height:26%;
+  background:radial-gradient(ellipse 50% 50% at center,
+    color-mix(in srgb,var(--cover-glow) 36%,transparent),
+    color-mix(in srgb,var(--cover-glow) 21%,transparent) 35%,
+    color-mix(in srgb,var(--cover-glow) 5%,transparent) 70%, transparent 100%);
+  opacity:.72;
+  pointer-events:none;
+  transition:filter .25s ease, opacity .2s ease;
 }
-.contact-group.is-active button:active img {
-  transform: translate(var(--dx,0), var(--dy,0)) scale(calc(var(--zoom) * .96));
+.contact-group::before { inset:auto -9% -12%; height:55%; opacity:.52; }
+.contact-group { --float-amplitude:clamp(3px,.48cqw,6px); --float-scale:1; }
+.contact-group[data-contact="email"] { --cover-glow:#efa3cf; --float-delay:.45s; --float-period:3.8s; }
+.contact-group[data-contact="wechat"] { --cover-glow:#f4b995; --float-delay:.9s; --float-period:4.2s; }
+.contact-group[data-contact="phone"] { --cover-glow:#ffe69d; --float-delay:1.35s; --float-period:3.9s; }
+#work:not([hidden],[style*="visibility: hidden"]) :is([data-mode="idle"],[data-mode="puzzle"]) .cover-float {
+  animation:cover-float var(--float-period) ease-in-out var(--float-delay,0s) infinite;
+}
+#work:not([hidden],[style*="visibility: hidden"]) :is([data-mode="idle"],[data-mode="puzzle"]) :is(.cover-puzzle,.contact-group)::before {
+  animation:cover-light var(--float-period) ease-in-out var(--float-delay,0s) infinite;
+}
+:is([data-mode="moving"],[data-mode="contents"],[data-mode="contact"]) .cover-puzzle::before,
+[data-mode="contact"] .contact-group::before { opacity:0; }
+@media (hover:hover) {
+  .contact-group:hover { --float-amplitude:clamp(4px,.58cqw,7px); }
+  [data-mode="puzzle"] .cover-puzzle::before,.contact-group:hover::before { filter:brightness(1.22); }
+}
+@keyframes cover-float {
+  0%,100% { transform:translateY(0) scale(1); }
+  50% { transform:translateY(calc(-1 * var(--float-amplitude))) scale(var(--float-scale)); }
+}
+@keyframes cover-light {
+  0%,100% { transform:scaleX(1); opacity:.78; }
+  50% { transform:scaleX(1.12); opacity:.52; }
 }
 .contact-caption {
   position: absolute;
@@ -167,7 +190,6 @@
 }
 .contact-caption input { display: block; max-width: min(155px, 60vw); margin: .25em auto 0; }
 .portfolio-backdrop { clip-path: inset(0); }
-[data-mode="puzzle"] .portfolio-bands { opacity: 1; }
 @media (max-width: 600px) {
   [data-contact="wechat"] .contact-caption { left: 0; }
   [data-contact="email"] .contact-caption { left: 64%; }
@@ -181,31 +203,8 @@
     padding: 6px 8px;
   }
 }
-[data-mode="contact"] .portfolio-backdrop {
-  transition-property: filter;
-}
-.contact-group.is-active img {
-  transition-property: transform, filter;
-}
-
-.puzzle-assembled {
-  position: absolute;
-  display: block;
-  height: auto;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 220ms ease, transform 520ms cubic-bezier(.22,.61,.36,1);
-}
-[data-mode="puzzle"] .puzzle-assembled {
-  opacity: 1;
-  transform: translateY(calc(-1 * var(--focus-lift))) scale(var(--focus-scale));
-}
-[data-mode="puzzle"] .puzzle-pieces { opacity: 0; }
-[data-mode="moving"] :is(.puzzle-pieces,.puzzle-assembled) { transition: none; }
-
-[data-mode="puzzle"] .contact-group img { opacity: 1; }
-[data-mode="contact"] .contact-group:not(.is-active) { visibility:hidden; }
-
+[data-mode="puzzle"] .puzzle-pieces { opacity:0; }
+[data-mode="moving"] .puzzle-pieces { transition:none; }
 
 .flow-hint { opacity:0; transition:opacity .28s ease; pointer-events:none; }
 .flow-hint.guide-visible { opacity:1; }
@@ -215,66 +214,36 @@
 @media (prefers-reduced-motion:reduce) { .flow-hint { transition-duration:.01s; } }
 
 /* Keep the moving light separate from the artwork and its transition transforms. */
-.puzzle-entry { --cue-color:#fff2c4; --cue-period:2.7s; }
-.contact-group[data-contact="email"] { --cue-color:#ebaddc; --cue-delay:-1.8s; --cue-period:4.3s; }
-.contact-group[data-contact="phone"] { --cue-color:#ffe7a0; --cue-delay:-.5s; --cue-period:3.9s; }
-.contact-group[data-contact="wechat"] { --cue-color:#f7bd9e; --cue-delay:-2.6s; --cue-period:4.7s; }
 .piece[data-category-cue="ip"] { --cue-color:#ffe169; --cue-delay:0s; }
 .piece[data-category-cue="ui"] { --cue-color:#a1cbff; --cue-delay:.4s; }
 .piece[data-category-cue="culture"] { --cue-color:#f9a9ce; --cue-delay:.8s; }
 .piece[data-category-cue="brand"] { --cue-color:#f6b096; --cue-delay:1.2s; }
 
-.puzzle-entry::after,
-.contact-group button::after,
-.piece[data-category-cue]::after {
+[data-mode="contents"] .piece[data-category-cue]::after {
   content:"";
   position:absolute;
-  inset:auto 12% 0;
-  height:24%;
-  background:radial-gradient(ellipse at center, var(--cue-color), transparent 72%);
-  opacity:.2;
-  pointer-events:none;
-  transition:opacity .22s ease, transform .22s ease;
-}
-#work[hidden] :is(.puzzle-entry,.contact-group button,.piece)::after { animation:none; }
-.puzzle-entry::after { inset:auto 13% 9%; height:31%; opacity:.28; }
-:is([data-mode="idle"],[data-mode="puzzle"]) .puzzle-entry::after,
-[data-mode="idle"] .contact-group button::after,
-[data-mode="contents"] .piece[data-category-cue]::after {
-  animation:portfolio-breathe var(--cue-period,4s) ease-in-out var(--cue-delay,0s) infinite;
-}
-[data-mode="contents"] .piece[data-category-cue]::after {
   z-index:-1;
   inset:auto -5% -8%;
   height:42%;
-  filter:blur(clamp(3px, .9cqw, 14px));
-  animation-name:piece-glow;
+  background:radial-gradient(ellipse 50% 50%,
+    color-mix(in srgb,var(--cue-color) 65%,transparent),
+    color-mix(in srgb,var(--cue-color) 23%,transparent) 38%,
+    color-mix(in srgb,var(--cue-color) 5%,transparent) 71%,transparent 100%);
+  opacity:.26;
+  pointer-events:none;
+  transition:opacity .22s ease;
+  animation:piece-glow 4s ease-in-out var(--cue-delay,0s) infinite;
 }
 [data-mode="contents"] .piece[data-category-cue] img {
   animation:portfolio-float 3.8s ease-in-out var(--cue-delay,0s) infinite;
 }
 
-@media (hover:hover) {
-  [data-mode="idle"] .contact-group button:hover img {
-    opacity:1;
-    transform:translateY(-1px) scale(1.02);
-    filter:drop-shadow(0 3px 5px #1a152451);
-  }
-}
-:is(.puzzle-entry,.contact-group button,.piece[data-category-cue]):is(:hover,:focus-visible)::after,
-[data-mode="puzzle"] .puzzle-entry::after {
-  animation:none;
-  opacity:.48;
-  transform:scale(1.06);
-}
 [data-mode="contents"] .piece[data-category-cue]:is(:hover,:focus-visible):not([aria-busy])::after {
   animation:none;
   opacity:.62;
 }
 [data-mode="contents"] .piece[data-category-cue][aria-busy] img,
 [data-mode="contents"] .piece[data-category-cue][aria-busy]::after { animation-play-state:paused; }
-[data-mode="contact"] .contact-group.is-active button::after { opacity:0; }
-[data-mode="idle"][data-cue="cover"] .puzzle-entry::after,
 [data-mode="contents"][data-cue="contents"] .piece[data-category-cue]::after {
   animation:portfolio-intro 1.15s ease-in-out var(--cue-delay,0s) both;
 }
@@ -299,7 +268,9 @@
 @keyframes piece-glow { 0%,100% { opacity:.26; } 50% { opacity:.52; } }
 @keyframes portfolio-float { 0%,100% { translate:0; scale:1; } 50% { translate:0 -2px; scale:1.01; } }
 @media (prefers-reduced-motion:reduce) {
-  #work :is(.puzzle-entry,.contact-group button,.piece)::after,
+  #work .cover-float,
+  #work :is(.cover-puzzle,.contact-group)::before,
+  #work .piece::after,
   #work .piece img { animation:none !important; }
   .piece:is([data-category-cue],[data-about-entry]):is(:hover,:focus-visible) img { transform:none; }
 }
