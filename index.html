@@ -8,7 +8,7 @@
   <script type="module" src="screen.js?v=4"></script>
   <script type="module" src="home-motion.js"></script>
   <script type="module" src="portfolio.js"></script>
-  <link rel="stylesheet" href="portfolio.css?v=6">
+  <link rel="stylesheet" href="portfolio.css?v=7">
   <link rel="stylesheet" href="gallery.css?v=5">
   <link rel="stylesheet" href="about.css">
   <link rel="stylesheet" href="guestbook.css?v=5">
@@ -88,7 +88,7 @@
   <section id="work" aria-label="王艺璇的作品集" hidden>
     <a class="back" href="#">← 返回首页</a>
     <div class="portfolio-stage" data-mode="idle">
-      <img id="work-cover" loading="lazy" src="assets/cover.webp" alt="王艺璇作品集封面">
+      <img id="work-cover" loading="lazy" src="assets/interactive/cover-background.webp" alt="王艺璇作品集封面">
       <div class="portfolio-backdrop" aria-hidden="true"></div>
       <div class="portfolio-bands" aria-hidden="true">
         <img loading="lazy" src="assets/interactive/contents-top.png" alt="">
@@ -96,9 +96,12 @@
       </div>
       <h1 class="contents-heading">目录 <span>contents</span></h1>
       <div class="puzzle-pieces"></div>
-      <img class="puzzle-assembled" loading="lazy" src="assets/interactive/assembled.png" alt="">
-      <img class="portfolio-title" loading="lazy" src="assets/interactive/title.png" alt="">
-      <button type="button" class="puzzle-entry" aria-label="进入作品目录"></button>
+      <div class="cover-puzzle">
+        <button type="button" class="puzzle-entry cover-float" aria-label="进入作品目录">
+          <img class="cover-puzzle-art" src="assets/interactive/cover-puzzle.webp" alt="">
+          <img class="cover-puzzle-preview" src="assets/interactive/assembled.png" alt="">
+        </button>
+      </div>
       <div class="portfolio-contacts"></div>
       <button type="button" class="portfolio-return" hidden>← 返回封面</button>
       <div class="portfolio-feedback" role="status"></div>
