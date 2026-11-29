@@ -1,146 +1,136 @@
+import {hasSeen, markSeen} from './guide-state.js';
+
 const home = document.querySelector('#home');
-const scene = document.querySelector('#scene');
-const toggle = home.querySelector('.explore-toggle');
 const guide = home.querySelector('.explore-guide');
-const svg = guide.querySelector('svg');
-const labels = guide.querySelector('.explore-labels');
+const toggle = home.querySelector('.explore-toggle');
 const screen = home.querySelector('#screen');
-const musicPlayer = document.querySelector('.mini-music');
-const namespace = 'http://www.w3.org/2000/svg';
-const clamp = (n,min,max) => Math.max(min,Math.min(n,max));
+const scene = home.querySelector('#scene');
+const video = home.querySelector('.typing-loop');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const steps = [
+  ['.about-hotspot','点击人物，查看自我介绍','了解我的设计经历与AI创作理念。'],
+  ['#screen','点击电脑屏幕，观看作品集','探索我的品牌、IP、文创及UI设计作品。'],
+  ['.headphone-hotspot','点击耳机，播放音乐','选择喜欢的唱片，开启音乐陪伴。'],
+  ['.note-hotspot','点击便签，留下留言','写下你想对我说的话。'],
+  ['.collage-hotspot','点击拼贴画，探索创意编程','体验我通过AI辅助编程创作的交互网页。'],
+  ['.drink-hotspot','点击水杯，让我喝口水','触发人物的生活化互动。']
+].map(([selector,title,description])=>({target:home.querySelector(selector),title,description}));
+guide.innerHTML = `
+  <div class="guide-spot"></div>
+  <svg class="guide-connector" aria-hidden="true"><line/><circle r="3"/></svg>
+  <div class="guide-card">
+    <button type="button" class="guide-action"><b></b><small></small></button>
+    <div class="guide-controls">
+      <button type="button" data-prev>上一步</button><span aria-live="polite"></span>
+      <button type="button" data-next>下一步</button><button type="button" data-skip>跳过教程</button>
+    </div>
+  </div>`;
+const spot=guide.querySelector('.guide-spot'), card=guide.querySelector('.guide-card');
+const line=guide.querySelector('line'), dot=guide.querySelector('circle'), action=guide.querySelector('.guide-action');
+const prev=guide.querySelector('[data-prev]'), next=guide.querySelector('[data-next]'), count=guide.querySelector('.guide-controls span');
+let index=0, timer, initial, active=false, switching, interactionPaused=false;
+const clamp=(value,min,max)=>Math.max(min,Math.min(value,max));
+const available=()=>!home.hidden && !home.matches('[data-about],[data-note],[data-music-panel],[data-lab]') &&
+  screen.getAttribute('aria-expanded')!=='true';
 
-const annotations = [
-  ['.headphone-hotspot','点击耳机，播放音乐',[.5,.5]],
-  ['.note-hotspot','点击便签，留下留言',[.5,.52]],
-  ['.about-hotspot','点击人物，查看自我介绍',[.75,.27]],
-  ['#screen','点击电脑屏幕，观看作品集'],
-  ['.collage-hotspot','点击拼贴画，探索创意编程',[.49,.52]],
-  ['.drink-hotspot','点击水杯，喝口水吧',[.61,.55]]
-].map(([selector,title,anchor],index) => {
-  const target = home.querySelector(selector);
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'explore-label';
-  const zh = document.createElement('b');
-  zh.textContent = title;
-  button.append(zh);
-  labels.append(button);
-  const path = document.createElementNS(namespace,'path');
-  path.setAttribute('pathLength','1');
-  svg.append(path);
-  const dot = document.createElementNS(namespace,'g');
-  for (const radius of [9,4]) {
-    const circle = document.createElementNS(namespace,'circle');
-    circle.setAttribute('r',radius);
-    dot.append(circle);
+function bounds(target) {
+  if (target===screen) {
+    const points=Array.from(screen.style.clipPath.matchAll(/(-?[\d.]+)px (-?[\d.]+)px/g), m=>[+m[1],+m[2]]);
+    if (points.length) {
+      const x=points.map(p=>p[0]),y=points.map(p=>p[1]);
+      return {left:Math.min(...x),right:Math.max(...x),top:Math.min(...y),bottom:Math.max(...y)};
+    }
   }
-  svg.append(dot);
-  for (const element of [dot,path,button]) element.style.setProperty('--step',`${index*35}ms`);
-  button.addEventListener('click',() => {
-    close();
-    target.click();
-  });
-  return {target,button,zh,path,dot,anchor};
-});
-
-function pointOf({target,anchor}) {
-  if (target === screen) {
-    const vertices = screen.style.clipPath.match(/-?[\d.]+(?=px)/g)?.map(Number);
-    if (vertices?.length !== 8) return null;
-    return [0,1].map(offset => vertices.filter((_,i) => i%2===offset).reduce((sum,n) => sum+n,0)/4);
-  }
-  const bounds = target.getBoundingClientRect();
-  const [x,y] = target.hasAttribute('data-worn') ? [.30,.78] : anchor;
-  return [bounds.left+bounds.width*x,bounds.top+bounds.height*y];
+  return target.getBoundingClientRect();
 }
 
 function layout() {
-  if (!home.hasAttribute('data-explore')) return;
-  const bounds = scene.getBoundingClientRect();
-  const width = guide.clientWidth;
-  const height = guide.clientHeight;
-  const compact = width < 730 || height < 370 || Math.min(bounds.left,width-bounds.right)<184;
-  guide.toggleAttribute('data-compact',compact);
-  svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
-  const worn = annotations[0].target.hasAttribute('data-worn');
-  annotations[0].zh.textContent = worn ? '点击耳机，停止音乐' : '点击耳机，播放音乐';
-  if (compact) {
-    const controlsTop = toggle.getBoundingClientRect().top;
-    const bottomSpace = controlsTop-bounds.bottom;
-    const labelHeight = labels.offsetHeight;
-    const introBottom = home.querySelector('.home-intro').getBoundingClientRect().bottom;
-    const above = bottomSpace < labelHeight+35 && bounds.top-labelHeight-13 > introBottom+8;
-    const top = above ? bounds.top-labelHeight-13 : bounds.bottom+14;
-    guide.style.setProperty('--labels-top',`${clamp(top,65,Math.max(65,controlsTop-labelHeight-13))}px`);
-  }
-  annotations.forEach(({button,path,dot,...annotation},i) => {
-    const point = pointOf(annotation);
-    dot.toggleAttribute('data-unavailable',!point);
-    if (!point) return;
-    const [x,y] = point;
-    dot.setAttribute('transform',`translate(${x},${y})`);
-    if (compact) {
-      button.style.removeProperty('left');
-      button.style.removeProperty('top');
-      return;
-    }
-    const left = i === 3 || i === 4 || (i === 0 && !worn);
-    const farY = [worn ? y-12 : y-40, y-94, y+62, y+30, y+105, y-45][i];
-    const labelY = clamp(farY,82,height-105);
-    const labelWidth = button.offsetWidth;
-    const margin = clamp(width*.036,20,64);
-    const labelX = left ? Math.max(16,bounds.left-margin-labelWidth) :
-      Math.min(width-labelWidth-16,bounds.right+margin);
-    button.style.left = `${labelX}px`;
-    button.style.top = `${labelY}px`;
-    const edge = left ? labelX+labelWidth+3 : labelX-3;
-    const endY = labelY+11;
-    const approach = edge+(left ? 19 : -19);
-    // Route the pegboard line above the cup and worn-headset labels.
-    const middle = left ? Math.min(x-14,bounds.left-11) :
-      i === 1 ? Math.min(bounds.right-18,x+62) : Math.max(x+18,bounds.right+11);
-    path.setAttribute('d',`M ${x} ${y} L ${middle} ${endY} L ${approach} ${endY} H ${edge}`);
-  });
+  if (!active) return;
+  const {left,right,top,bottom}=bounds(steps[index].target);
+  const x=(left+right)/2,y=(top+bottom)/2;
+  Object.assign(spot.style,{left:`${left-3}px`,top:`${top-3}px`,width:`${right-left+6}px`,height:`${bottom-top+6}px`});
+  const w=card.offsetWidth,h=card.offsetHeight;
+  let cx,cy;
+  if (right+w+28<innerWidth) { cx=right+16;cy=y-h/2; }
+  else if (left>w+28) { cx=left-w-16;cy=y-h/2; }
+  else {cx=x-w/2;cy=bottom+h+28<innerHeight?bottom+16:top-h-16;}
+  cx=clamp(cx,12,innerWidth-w-12);cy=clamp(cy,12,innerHeight-h-12);
+  Object.assign(card.style,{left:`${cx}px`,top:`${cy}px`});
+  line.setAttribute('x1',x);line.setAttribute('y1',y);
+  line.setAttribute('x2',clamp(x,cx,cx+w));line.setAttribute('y2',clamp(y,cy,cy+h));
+  dot.setAttribute('cx',x);dot.setAttribute('cy',y);
 }
 
-function close(restoreFocus = false) {
-  if (!home.hasAttribute('data-explore')) return;
-  home.removeAttribute('data-explore');
-  guide.inert = true;
-  toggle.setAttribute('aria-expanded','false');
-  if (restoreFocus) toggle.focus({preventScroll:true});
+function schedule() {
+  clearTimeout(timer);
+  if (active && !interactionPaused) timer=setTimeout(()=>advance(index+1),3400);
 }
-
-toggle.addEventListener('click',() => {
-  if (home.hasAttribute('data-explore')) { close(); return; }
-  home.dataset.explore = '';
-  guide.inert = false;
-  toggle.setAttribute('aria-expanded','true');
+function render() {
+  action.querySelector('b').textContent=steps[index].title;
+  action.querySelector('small').textContent=steps[index].description;
+  count.textContent=`${index+1} / ${steps.length}`;
+  prev.disabled=index===0;
+  next.textContent=index===steps.length-1?'开始探索':'下一步';
   layout();
-});
-
-document.addEventListener('click',(event) => {
-  if (!home.hasAttribute('data-explore')) return;
-  const element = event.target;
-  if (element.closest('.explore-toggle,.explore-label,.mini-music')) return;
-  close();
-},true);
-
-document.addEventListener('keydown',(event) => {
-  if (event.key === 'Escape' && home.hasAttribute('data-explore')) {
-    event.preventDefault();
-    close(true);
+  guide.classList.remove('guide-switching');
+  schedule();
+}
+function close(focus=false) {
+  clearTimeout(timer);clearTimeout(switching);clearTimeout(initial);
+  if (!active) return;
+  active=false;interactionPaused=false;markSeen('home-v2');
+  guide.inert=true;home.removeAttribute('data-explore');
+  toggle.setAttribute('aria-expanded','false');
+  if (focus) toggle.focus();
+}
+function advance(step) {
+  if (step>=steps.length) {close();return;}
+  clearTimeout(timer);clearTimeout(switching);
+  guide.classList.add('guide-switching');
+  switching=setTimeout(()=>{index=step;render();},reduced.matches?0:210);
+}
+function start() {
+  if (!available()) return;
+  clearTimeout(initial);
+  if (active) { close();return; }
+  active=true;index=0;guide.inert=false;
+  home.dataset.explore='';
+  toggle.setAttribute('aria-expanded','true');
+  render();
+}
+function autoStart() {
+  if (!hasSeen('home-v2') && available() && home.hasAttribute('data-scene-ready') &&
+      (video.hasAttribute('data-playing') || reduced.matches || video.error) && initial===undefined) {
+    initial=setTimeout(()=>{initial=undefined;start();},650);
   }
+}
+toggle.addEventListener('click',start);
+prev.addEventListener('click',()=>advance(Math.max(0,index-1)));
+next.addEventListener('click',()=>advance(index+1));
+guide.querySelector('[data-skip]').addEventListener('click',()=>close(true));
+action.addEventListener('click',()=>{const target=steps[index].target;close();target.click();});
+card.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse'){interactionPaused=true;clearTimeout(timer);}});
+card.addEventListener('pointerleave',()=>{interactionPaused=false;schedule();});
+card.addEventListener('focusin',()=>{interactionPaused=true;clearTimeout(timer);});
+card.addEventListener('focusout',event=>{if(!card.contains(event.relatedTarget)){interactionPaused=false;schedule();}});
+document.addEventListener('click',event=>{
+  if (!active || event.target.closest('.explore-toggle,.guide-card,.mini-music')) return;
+  const target=steps[index].target;
+  close();
+  if (!target.contains(event.target)) {event.preventDefault();event.stopPropagation();}
 },true);
-
-const observer = new MutationObserver(() => {
-  if (home.hidden || home.hasAttribute('data-about') || home.hasAttribute('data-note') || home.hasAttribute('data-lab') ||
-      home.hasAttribute('data-music-panel') || screen.getAttribute('aria-expanded') === 'true') close();
-  else layout();
+document.addEventListener('keydown',event=>{
+  if(active && event.key==='Escape'){event.preventDefault();event.stopPropagation();close(true);}
+},true);
+const observer=new MutationObserver(()=>{
+  if (active && !available()) close();
+  else {autoStart();layout();}
 });
-observer.observe(home,{attributes:true,attributeFilter:['hidden','data-about','data-note','data-music-panel','data-lab']});
+observer.observe(home,{attributes:true,attributeFilter:['hidden','data-scene-ready','data-about','data-note','data-lab','data-music-panel']});
+observer.observe(video,{attributes:true,attributeFilter:['data-playing']});
 observer.observe(screen,{attributes:true,attributeFilter:['style','aria-expanded']});
-observer.observe(annotations[0].target,{attributes:true,attributeFilter:['data-worn']});
-observer.observe(musicPlayer,{attributes:true,attributeFilter:['hidden']});
+observer.observe(steps[2].target,{attributes:true,attributeFilter:['data-worn']});
+video.addEventListener('error',autoStart);
 new ResizeObserver(layout).observe(scene);
 window.addEventListener('resize',layout);
+autoStart();

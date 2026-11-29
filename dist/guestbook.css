@@ -211,3 +211,10 @@ body:has(.note-dialog[data-visible]) .mini-music { visibility:hidden; }
   user-select: none;
   -webkit-touch-callout: none;
 }
+
+@media (hover:none) and (pointer:coarse) {
+  .note-hotspot {
+    left:max(23.6%, calc(29.5% - 22px)); top:20%; width:clamp(40px,15.5%,48px); height:clamp(40px,13.5%,52px);
+    transform:translateY(-50%); clip-path:inset(0 round 7px);
+  }
+}

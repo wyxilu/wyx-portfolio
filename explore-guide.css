@@ -208,3 +208,25 @@
 @media (max-width:600px) {
   .explore-dismiss { left:auto; right:16px; translate:none; text-align:right; }
 }
+
+.explore-guide::before { display:none; }
+.guide-spot {
+  position:absolute; box-sizing:border-box; border:1px solid #f8e65d; border-radius:12px;
+  box-shadow:0 0 0 200vmax #1c17258c, 0 0 10px #f8e65d80;
+  transition:top .22s,left .22s,width .22s,height .22s;
+}
+.guide-connector { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+.guide-connector line { stroke:#f8e65d; }
+.guide-connector circle { fill:#f8e65d; }
+.guide-card {
+  position:absolute; width:min(300px,calc(100vw - 24px)); pointer-events:auto;
+  color:#1c1c1c; background:#f8e65d; border-radius:5px;
+  transition:opacity .21s ease;
+}
+.guide-switching .guide-card,.guide-switching .guide-connector { opacity:0; }
+.guide-action { display:block; width:100%; padding:12px; border:0; background:transparent; color:inherit; text-align:left; cursor:pointer; }
+.guide-action b,.guide-action small { display:block; }
+.guide-action small { margin-top:4px; font-size:12px; }
+.guide-controls { display:flex; justify-content:space-between; align-items:center; gap:4px; padding:0 8px 8px; font-size:11px; }
+.guide-controls button { padding:6px; color:white; background:#1c1c1c; border:0; border-radius:3px; cursor:pointer; }
+.guide-controls button:disabled { opacity:.48; }
