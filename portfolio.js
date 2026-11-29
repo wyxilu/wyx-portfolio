@@ -128,7 +128,7 @@ for (const id of paintOrder) {
 
 function cueOnce(view) {
   const key = 'motion:' + view;
-  if (!touch.matches || reducedMotion.matches || hasSeen(key)) return;
+  if ((view === 'cover' && !touch.matches) || reducedMotion.matches || hasSeen(key)) return;
   markSeen(key);
   stage.dataset.cue = view;
   setTimeout(() => { if (stage.dataset.cue === view) delete stage.dataset.cue; }, 2700);
