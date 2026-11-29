@@ -1,3 +1,4 @@
+import {hintOnce} from './guide-state.js';
 const stage = document.querySelector('.portfolio-stage');
 const backdrop = stage.querySelector('.portfolio-backdrop');
 const title = stage.querySelector('.portfolio-title');
@@ -5,6 +6,11 @@ const piecesLayer = stage.querySelector('.puzzle-pieces');
 const assembled = stage.querySelector('.puzzle-assembled');
 const contactsLayer = stage.querySelector('.portfolio-contacts');
 const entry = stage.querySelector('.puzzle-entry');
+const enterButton = document.querySelector('.portfolio-enter');
+const coverGuide = stage.querySelector('.cover-puzzle-guide');
+let dismissCover = () => {};
+const contentsGuide = document.querySelector('.portfolio-contents-guide');
+let dismissContents = () => {};
 const back = stage.querySelector('.portfolio-return');
 const feedback = stage.querySelector('.portfolio-feedback');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -16,11 +22,11 @@ const out = 'cubic-bezier(.22,.61,.36,1)';
 // Positions are measured in the PDF's 1200 × 675 reference coordinate space.
 export const contacts = [
   { id: 'email', box: [81, 413, 173, 173.6], zoom: 1.5, move: [0, -30],
-    value: '74151799a@gmail.com', hint: '发送邮件', english: 'Click to email ↗', copied: '邮箱已复制' },
+    value: '74151799a@gmail.com', hint: '点击复制邮箱', english: '', copied: '邮箱已复制' },
   { id: 'phone', box: [906.8, 464.2, 153.9, 61.1], zoom: 1.5, move: [-15, -16],
-    value: '15064693541', hint: '点击复制号码', english: 'Click to copy', copied: '电话号码已复制' },
+    value: '15064693541', hint: '点击复制手机号', english: '', copied: '手机号已复制' },
   { id: 'wechat', box: [908, 50, 220, 146.25], zoom: 1.6, move: [-32, 30],
-    value: 'wyxcjwddmn23333', hint: '扫码添加微信 · 点击复制微信号', english: '', copied: '微信号已复制' }
+    value: 'wyxcjwddmn23333', hint: '点击查看微信二维码', english: '', copied: '微信号已复制' }
 ];
 const assembledBox = [280, 58, 634, 634 * 717 / 950];
 const focusScale = 1.055;
@@ -67,6 +73,10 @@ function setMode(next) {
   mode = next;
   stage.dataset.mode = next;
   const inContents = next === 'contents';
+  if (next !== 'idle') dismissCover();
+  enterButton.hidden = inContents || next === 'moving';
+  if (inContents) dismissContents = hintOnce(contentsGuide,'contents',{duration:4200});
+  else dismissContents();
   back.hidden = !inContents && !holdTouch;
   for (const piece of pieces) {
     if (piece.page || piece.id === 'profile') piece.node.tabIndex = inContents ? 0 : -1;
@@ -253,7 +263,10 @@ for (const contact of contacts) {
   const caption = document.createElement('div');
   caption.className = 'contact-caption';
   caption.hidden = true;
-  group.append(button,caption);
+  const label = document.createElement('span');
+  label.className = 'cover-contact-label';
+  label.textContent = contact.hint;
+  group.append(button,caption,label);
   contactsLayer.append(group);
   Object.assign(contact, {group,caption,image,button});
   group.addEventListener('pointerenter', (event) => {
@@ -273,9 +286,8 @@ for (const contact of contacts) {
     if (touch.matches) holdTouch = true;
     showContact(contact);
     setMode('contact');
-    if (touch.matches && !wasActive) return;
-    if (contact.id === 'email') window.location.href = `mailto:${contact.value}`;
-    else copyContact(contact);
+    if (contact.id === 'wechat' && !wasActive) return;
+    copyContact(contact);
   });
 }
 
@@ -363,9 +375,16 @@ entry.addEventListener('pointerleave', (event) => {
 entry.addEventListener('focus', () => {
   if (entry.matches(':focus-visible') && mode === 'contact') restore();
 });
-entry.addEventListener('click', () => {
+function enterContents() {
   if (mode === 'moving' || mode === 'contents') return;
   movePieces(true);
+}
+entry.addEventListener('click', enterContents);
+enterButton.addEventListener('click', enterContents);
+piecesLayer.addEventListener('click', () => dismissContents());
+document.addEventListener('click', event => {
+  if (!event.target.closest('.contact-group,.puzzle-entry,.portfolio-enter')) dismissCover();
+  if (!stage.contains(event.target) && !enterButton.contains(event.target)) dismissContents();
 });
 back.addEventListener('click', () => {
   if (mode === 'contents') movePieces(false);
@@ -382,7 +401,11 @@ document.addEventListener('keydown', (event) => {
   }
 });
 new MutationObserver(() => {
-  if (!document.querySelector('#work').hidden) return;
+  if (!document.querySelector('#work').hidden) {
+    if (mode === 'idle' && !location.hash.startsWith('#project/')) dismissCover = hintOnce(coverGuide,'cover',{duration:3500});
+    return;
+  }
+  dismissCover();
   transitionId++;
   if (mode === 'moving' || mode === 'contents') setMode('idle');
   restore();
