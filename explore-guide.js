@@ -1,11 +1,8 @@
-import {hasSeen, markSeen} from './guide-state.js';
-
 const home = document.querySelector('#home');
 const guide = home.querySelector('.explore-guide');
 const toggle = home.querySelector('.explore-toggle');
 const screen = home.querySelector('#screen');
 const scene = home.querySelector('#scene');
-const video = home.querySelector('.typing-loop');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const steps = [
   ['.about-hotspot','点击人物，查看自我介绍','了解我的设计经历与AI创作理念。'],
@@ -33,7 +30,7 @@ const spot=guide.querySelector('.guide-spot'), card=guide.querySelector('.guide-
 const line=guide.querySelector('line'), dot=guide.querySelector('circle'), copy=guide.querySelector('.guide-copy');
 const prev=guide.querySelector('[data-prev]'), next=guide.querySelector('[data-next]'), count=guide.querySelector('.guide-controls span');
 const welcome=guide.querySelector('.guide-welcome');
-let index=0, timer, initial, active=false, switching, interactionPaused=false;
+let index=0, timer, active=false, switching, interactionPaused=false;
 const clamp=(value,min,max)=>Math.max(min,Math.min(value,max));
 const available=()=>!home.hidden && !home.matches('[data-about],[data-note],[data-music-panel],[data-lab]') &&
   screen.getAttribute('aria-expanded')!=='true';
@@ -81,9 +78,9 @@ function render() {
   schedule();
 }
 function close(focus=false) {
-  clearTimeout(timer);clearTimeout(switching);clearTimeout(initial);
+  clearTimeout(timer);clearTimeout(switching);
   if (!active) return;
-  active=false;interactionPaused=false;markSeen('home-v2');
+  active=false;interactionPaused=false;
   guide.close();home.removeAttribute('data-explore');
   toggle.setAttribute('aria-expanded','false');
   if (focus) toggle.focus();
@@ -103,8 +100,6 @@ function advance(step) {
 }
 function start() {
   if (active || !available()) return;
-  clearTimeout(initial);
-  initial=undefined;
   active=true;index=0;
   guide.classList.remove('guide-complete','guide-switching');
   welcome.hidden=true;
@@ -113,12 +108,6 @@ function start() {
   home.dataset.explore='';
   toggle.setAttribute('aria-expanded','true');
   render();
-}
-function autoStart() {
-  if (!hasSeen('home-v2') && available() && home.hasAttribute('data-scene-ready') &&
-      (video.hasAttribute('data-playing') || reduced.matches || video.error) && initial===undefined) {
-    initial=setTimeout(()=>{initial=undefined;start();},650);
-  }
 }
 toggle.addEventListener('click',start);
 prev.addEventListener('click',()=>advance(Math.max(0,index-1)));
@@ -132,13 +121,11 @@ card.addEventListener('focusin',event=>{if(event.target.matches('button')){inter
 card.addEventListener('focusout',event=>{if(!card.contains(event.relatedTarget)){interactionPaused=false;schedule();}});
 const observer=new MutationObserver(()=>{
   if (active && !available()) close();
-  else {autoStart();layout();}
+  else layout();
 });
 observer.observe(home,{attributes:true,attributeFilter:['hidden','data-scene-ready','data-about','data-note','data-lab','data-music-panel']});
-observer.observe(video,{attributes:true,attributeFilter:['data-playing']});
 observer.observe(screen,{attributes:true,attributeFilter:['style','aria-expanded']});
 observer.observe(steps[2].target,{attributes:true,attributeFilter:['data-worn']});
-video.addEventListener('error',autoStart);
 new ResizeObserver(layout).observe(scene);
 window.addEventListener('resize',layout);
-autoStart();
+start();
