@@ -12,12 +12,12 @@
   <link rel="stylesheet" href="gallery.css?v=3">
   <link rel="stylesheet" href="about.css">
   <link rel="stylesheet" href="guestbook.css?v=4">
-  <link rel="stylesheet" href="explore-guide.css?v=2">
+  <link rel="stylesheet" href="explore-guide.css?v=3">
   <link rel="stylesheet" href="home-contacts.css">
   <script type="module" src="home-contacts.js"></script>
   <link rel="stylesheet" href="creative-lab.css">
   <script type="module" src="creative-lab.js"></script>
-  <script type="module" src="explore-guide.js?v=2"></script>
+  <script type="module" src="explore-guide.js?v=3"></script>
   <script type="module" src="guestbook.js?v=5"></script>
   <script type="module" src="about.js"></script>
   <link rel="stylesheet" href="music.css">
@@ -47,11 +47,7 @@
     <button class="explore-toggle" type="button" aria-expanded="false" aria-controls="explore-guide">
       <b>如何使用</b><span class="explore-icon" aria-hidden="true">✧</span>
     </button>
-    <div id="explore-guide" class="explore-guide" role="group" aria-label="探索指南" inert>
-      <svg aria-hidden="true" class="explore-lines"></svg>
-      <div class="explore-labels"></div>
-      <p class="explore-dismiss">点击任意空白区域关闭指引</p>
-    </div>
+    <dialog id="explore-guide" class="explore-guide" aria-label="探索指南"></dialog>
     <div id="scene-layer">
       <img id="scene" fetchpriority="high" src="assets/workspace.webp" width="1108" height="1420" alt="王艺璇坐在工作台前，笔记本电脑上显示作品集封面">
       <video class="typing-loop" aria-hidden="true" autoplay muted playsinline loop preload="none" poster="assets/typing-poster.webp" data-src="assets/typing-working.mp4"></video>
