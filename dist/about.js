@@ -1,4 +1,4 @@
-import {profile} from './about-data.js';
+import {profile} from './about-data.js?v=2';
 import {contacts, manualContact, writeContact} from './portfolio.js';
 
 const home = document.querySelector('#home');
@@ -50,6 +50,21 @@ class AboutMePanel {
                 <div class="about-copy-status" role="status"></div>
               </section>
             </div>
+            <section class="about-gaming" aria-labelledby="about-gaming-title">
+              <h2 class="about-label" id="about-gaming-title">游戏经历</h2>
+              <div class="about-games">
+                ${profile.gaming.map(({category,title,details,focus}) => `
+                  <article class="about-game">
+                    <h3><span>${category}</span>${title}</h3>
+                    <ul>${list(details)}</ul>
+                    <p><strong>体验侧重：</strong>${focus}</p>
+                  </article>`).join('')}
+                <section class="about-game about-game-strengths">
+                  <h3>个人游戏美术与视觉创作优势</h3>
+                  <p>${profile.gamingStrengths}</p>
+                </section>
+              </div>
+            </section>
             <p class="about-ribbon" lang="en">AIGC DESIGNER ☆ CREATIVE DESIGNER ☆ CREATIVE CODING</p>
             <section class="about-philosophy">
               <h2 lang="en">DESIGN WITH AI,<br>CREATE BEYOND AI.</h2>
