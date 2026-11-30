@@ -312,3 +312,24 @@ body:has(.about-overlay[open]) .mini-music { visibility: hidden; }
     animation: none !important;
   }
 }
+
+.about-gaming { margin:28px 0 22px; }
+.about-games {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+.about-game {
+  padding:clamp(12px,1.6vw,20px);
+  border:1px solid #4d40372b;
+  background:#fffdf7b8;
+  overflow-wrap:anywhere;
+}
+.about-game h3 { margin-bottom:8px; font-size:clamp(15px,1.5vw,20px); }
+.about-game h3 span { display:block; margin-bottom:5px; color:#554e51; font-size:.78em; }
+.about-game ul { margin:0 0 9px; padding-inline-start:1.3em; }
+.about-game p { margin-bottom:0; line-height:1.65; }
+.about-game-strengths { border-top:2px solid var(--blue); }
+@media (max-width:680px) {
+  .about-games { grid-template-columns:minmax(0,1fr); }
+}
